@@ -1816,3 +1816,5 @@ body { background: #fbf7ed; }
  .dashboard .challenge h2 { font-size: 22px; }
  .daily-meter { margin: 14px 0; }
 }
+.dashboard .welcome-panel { background-size: auto 100%; background-position: right center; }
+@media (max-width: 700px) { .dashboard .welcome-panel { background-position: right center; } }
