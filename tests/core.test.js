@@ -26,10 +26,10 @@ import {
   restore,
 } from "../src/progress.js";
 
-test("all six language directions have a coherent 14-lesson introductory path", () => {
-  assert.equal(words.length, 42);
-  assert.equal(units.length, 7);
-  assert.equal(lessons.length, 14);
+test("all six language directions have a coherent 26-lesson introductory path", () => {
+  assert.equal(words.length, 78);
+  assert.equal(units.length, 13);
+  assert.equal(lessons.length, 26);
   for (const from of Object.keys(languages))
     for (const to of Object.keys(languages)) {
       if (from === to) continue;

@@ -61,7 +61,7 @@ export function nextLesson(state) {
 }
 export function poolUnit(state) {
   const next = nextLesson(state);
-  return next?.unit ?? 5;
+  return next?.unit ?? lessons.at(-1).unit;
 }
 export function daily(state, key = dayKey()) {
   return (state.activity[key] ??= {

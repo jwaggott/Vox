@@ -1,3 +1,4 @@
+import { expandedGroups, expandedLessonNames } from "./expanded-course.js";
 export const languages = {
   en: { name: "English", native: "English", locale: "en-GB", mark: "EN" },
   es: { name: "Spanish", native: "Español", locale: "es-ES", mark: "ES" },
@@ -114,6 +115,7 @@ export function usageNote(word) {
   return usageNotes[word.id] || "";
 }
 
+groups.push(...expandedGroups);
 export const units = groups.map(([id, title, description, rows], unit) => ({
   id,
   title,
@@ -129,6 +131,7 @@ const lessonNames = [
   ["Home and school", "Work and play"],
   ["Today and tomorrow", "Morning to evening"],
   ["Names and introductions", "Ask how someone is"],
+  ...expandedLessonNames,
 ];
 export const lessons = units.flatMap((u, unit) =>
   [0, 1].map((part) => ({
@@ -287,3 +290,12 @@ export function questions(lesson, from, to) {
     ...shuffle(lesson.words).map((w) => ({ word: w.id, type: "type" })),
   ];
 }
+
+// Chapter presentation is separate from stable lesson IDs and saved unit indices.
+export const chapters = [
+  { title: "First conversations", goal: "Greet people, introduce yourself and ask for help.", units: [0, 1, 6, 7] },
+  { title: "Everyday life", goal: "Talk about food, familiar places and daily routines.", units: [2, 4, 8] },
+  { title: "Travel and plans", goal: "Navigate, arrange activities and explain your intentions.", units: [3, 5, 9] },
+  { title: "Stories and opinions", goal: "Describe past events, give reasons and compare ideas.", units: [10, 11] },
+  { title: "Possibilities and nuance", goal: "Practise advice, hypothetical choices and uncertainty.", units: [12] },
+];
