@@ -81,10 +81,17 @@ export function addCorrect(state, key = dayKey()) {
   }
   return 0;
 }
+export function completionDay({ mode, endAt }, now = new Date()) {
+  // A timed round reopened tomorrow belongs to its original deadline,
+  // not to the day a learner happens to revisit the page.
+  return mode === "quickfire" && Number.isFinite(endAt)
+    ? dayKey(new Date(Math.min(endAt, now.getTime())))
+    : dayKey(now);
+}
 export function finish(
   state,
-  { mode, lessonId, correct, total, from = state.from, to = state.to },
-  key = dayKey(),
+  { mode, lessonId, correct, total, endAt, from = state.from, to = state.to },
+  key = completionDay({ mode, endAt }),
 ) {
   const d = daily(state, key);
   let passed =

@@ -12,6 +12,7 @@ import {
   normalize,
 } from "../src/course.js";
 import {
+  completionDay,
   freshState,
   course,
   unlocked,
@@ -169,4 +170,11 @@ test("saved progress restores revision and completed courses while rejecting inv
   assert.equal(clean.activity["2027-01-02"], undefined);
   assert.deepEqual(clean.courses["en-fr"].completed, {});
   assert.deepEqual(restore({ version: 1, from: "en", to: "en" }), freshState());
+});
+
+test("an expired Quickfire round does not invent activity on the next visit", () => {
+ const endAt = new Date(2027, 0, 1, 23, 59, 30).getTime();
+ const now = new Date(2027, 0, 2, 12);
+ assert.equal(completionDay({mode:"quickfire",endAt},now),"2027-01-01");
+ assert.equal(completionDay({mode:"lesson"},now),"2027-01-02");
 });
