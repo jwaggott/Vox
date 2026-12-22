@@ -1,0 +1,178 @@
+import { lessons, pairKey } from "./course.js";
+export const STORAGE_KEY = "vox-progress-v1";
+export function freshState() {
+  return {
+    version: 1,
+    revision: 0,
+    from: "en",
+    to: "es",
+    courses: {},
+    activity: {},
+    session: null,
+    sound: true,
+  };
+}
+export function dayKey(date = new Date()) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+export function shiftDay(key, offset) {
+  const [y, m, d] = key.split("-").map(Number);
+  return dayKey(new Date(y, m - 1, d + offset, 12));
+}
+export function activeDays(state) {
+  return Object.keys(state.activity)
+    .filter((k) => state.activity[k].sessions > 0)
+    .sort();
+}
+export function streak(state, today = dayKey()) {
+  const active = new Set(activeDays(state));
+  let cursor = active.has(today) ? today : shiftDay(today, -1),
+    current = 0;
+  while (active.has(cursor)) {
+    current++;
+    cursor = shiftDay(cursor, -1);
+  }
+  let longest = 0,
+    run = 0,
+    prev = null;
+  for (const d of [...active].sort()) {
+    run = prev && shiftDay(prev, 1) === d ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prev = d;
+  }
+  return { current, longest };
+}
+export function course(state) {
+  const key = pairKey(state.from, state.to);
+  return (state.courses[key] ??= { completed: {} });
+}
+export function unlocked(state, index) {
+  return (
+    index === 0 || Boolean(course(state).completed[lessons[index - 1]?.id])
+  );
+}
+export function nextLesson(state) {
+  const p = course(state);
+  return lessons.find((l) => !p.completed[l.id]) || null;
+}
+export function poolUnit(state) {
+  const next = nextLesson(state);
+  return next?.unit ?? 5;
+}
+export function daily(state, key = dayKey()) {
+  return (state.activity[key] ??= {
+    xp: 0,
+    correct: 0,
+    sessions: 0,
+    bonus: false,
+  });
+}
+export function addCorrect(state, key = dayKey()) {
+  const d = daily(state, key);
+  d.correct++;
+  if (d.correct >= 5 && !d.bonus) {
+    d.bonus = true;
+    d.xp += 20;
+    return 20;
+  }
+  return 0;
+}
+export function finish(
+  state,
+  { mode, lessonId, correct, total, from = state.from, to = state.to },
+  key = dayKey(),
+) {
+  const d = daily(state, key);
+  let passed =
+    mode === "lesson"
+      ? correct / total >= 0.8
+      : correct >= (mode === "quickfire" ? 3 : 1);
+  let xp = 0,
+    newLesson = false;
+  if (mode === "lesson" && passed) {
+    const c = (state.courses[pairKey(from, to)] ??= { completed: {} });
+    newLesson = !c.completed[lessonId];
+    c.completed[lessonId] = {
+      best: Math.max(c.completed[lessonId]?.best || 0, correct),
+      total,
+    };
+    xp = newLesson ? 20 + (correct === total ? 10 : 0) : 5;
+  } else if (mode !== "lesson" && passed)
+    xp = mode === "quickfire" ? Math.min(20, correct * 2) : 10;
+  if (passed) {
+    d.sessions++;
+    d.xp += xp;
+  }
+  return { passed, xp, newLesson };
+}
+export function totalXP(state) {
+  return Object.values(state.activity).reduce((n, d) => n + d.xp, 0);
+}
+export function restore(raw) {
+  const clean = freshState();
+  if (!raw || raw.version !== 1) return clean;
+  try {
+    pairKey(raw.from, raw.to);
+  } catch {
+    return clean;
+  }
+  clean.revision =
+    Number.isSafeInteger(raw.revision) && raw.revision >= 0 ? raw.revision : 0;
+  clean.from = raw.from;
+  clean.to = raw.to;
+  clean.sound = raw.sound !== false;
+  for (const [key, value] of Object.entries(raw.courses || {})) {
+    if (
+      !/^(en|es|fr)-(en|es|fr)$/.test(key) ||
+      key.slice(0, 2) === key.slice(3)
+    )
+      continue;
+    const completed = {};
+    for (const l of lessons) {
+      const item = value?.completed?.[l.id];
+      if (
+        item &&
+        Number.isInteger(item.best) &&
+        Number.isInteger(item.total) &&
+        item.total > 0 &&
+        item.best >= 0 &&
+        item.best <= item.total
+      )
+        completed[l.id] = { best: item.best, total: item.total };
+    }
+    clean.courses[key] = { completed };
+  }
+  for (const [key, d] of Object.entries(raw.activity || {})) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !d) continue;
+    if (
+      ["xp", "correct", "sessions"].every(
+        (k) => Number.isInteger(d[k]) && d[k] >= 0 && d[k] <= 1e7,
+      )
+    )
+      clean.activity[key] = {
+        xp: d.xp,
+        correct: d.correct,
+        sessions: d.sessions,
+        bonus: d.bonus === true,
+      };
+  }
+  // An interrupted round is resumed only if its structure is recognizable.
+  const s = raw.session;
+  if (
+    s &&
+    ["lesson", "pairs", "sentence", "quickfire"].includes(s.mode) &&
+    s.from === clean.from &&
+    s.to === clean.to &&
+    Number.isInteger(s.index) &&
+    s.index >= 0 &&
+    Number.isInteger(s.correct) &&
+    s.correct >= 0
+  ) {
+    clean.session = s;
+  }
+  return clean;
+}

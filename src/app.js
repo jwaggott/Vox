@@ -1,0 +1,762 @@
+import {
+  languages,
+  units,
+  words,
+  lessons,
+  sentences,
+  pairKey,
+  normalize,
+  isCorrect,
+  shuffle,
+  choices,
+  questions,
+} from "./course.js";
+import {
+  STORAGE_KEY,
+  freshState,
+  restore,
+  dayKey,
+  shiftDay,
+  course,
+  unlocked,
+  nextLesson,
+  poolUnit,
+  daily,
+  addCorrect,
+  finish,
+  totalXP,
+  streak,
+} from "./progress.js";
+const $ = (id) => document.getElementById(id),
+  e = (value) =>
+    String(value ?? "").replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    );
+let state = freshState(),
+  notice = "",
+  blocked = false,
+  view = "learn",
+  timer = null;
+try {
+  state = restore(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+} catch {
+  notice =
+    "Progress is unavailable in this browser. You can still play, but keep this tab open.";
+}
+state.revision = Number.isSafeInteger(state.revision) ? state.revision : 0;
+function validSession(s) {
+  if (!s) return false;
+  try {
+    pairKey(s.from, s.to);
+    if (s.mode === "lesson")
+      return (
+        lessons.some((l) => l.id === s.lessonId) &&
+        Array.isArray(s.questions) &&
+        s.questions.length === 6 &&
+        s.questions.every(
+          (q) =>
+            words.some((w) => w.id === q.word) &&
+            ["choice", "type"].includes(q.type) &&
+            (q.type !== "choice" ||
+              (Array.isArray(q.options) &&
+                q.options.includes(q.word) &&
+                q.options.every((id) => words.some((w) => w.id === id)))),
+        ) &&
+        s.index <= 6
+      );
+    if (s.mode === "pairs")
+      return (
+        Array.isArray(s.ids) &&
+        s.ids.length === 5 &&
+        s.ids.every((id) => words.some((w) => w.id === id)) &&
+        Array.isArray(s.right) &&
+        Array.isArray(s.matched) &&
+        s.right.length === 5 &&
+        s.right.every((id) => s.ids.includes(id)) &&
+        s.matched.every((id) => s.ids.includes(id))
+      );
+    if (s.mode === "sentence")
+      return (
+        Array.isArray(s.ids) &&
+        s.ids.length === 3 &&
+        s.ids.every((i) => sentences[i]) &&
+        Array.isArray(s.bank) &&
+        Array.isArray(s.picked) &&
+        s.index <= 3
+      );
+    if (s.mode === "quickfire")
+      return (
+        Number.isFinite(s.endAt) &&
+        words.some((w) => w.id === s.word) &&
+        Array.isArray(s.options) &&
+        s.options.includes(s.word) &&
+        s.options.every((id) => words.some((w) => w.id === id))
+      );
+  } catch {}
+  return false;
+}
+if (state.session && !validSession(state.session)) {
+  state.session = null;
+  notice =
+    "An unfinished round could not be restored. Your completed lessons are still here.";
+}
+if (state.session) view = "round";
+function save() {
+  if (blocked) return false;
+  try {
+    const prior = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if ((prior?.revision || 0) !== (state.revision || 0)) {
+      blocked = true;
+      notice =
+        "Progress changed in another tab. Reload to continue with the latest save.";
+      return false;
+    }
+    const next = { ...state, revision: (state.revision || 0) + 1 };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    state.revision = next.revision;
+    return true;
+  } catch {
+    notice =
+      "This browser could not save your progress. Keep this tab open; progress may be lost when you leave.";
+    return false;
+  }
+}
+window.addEventListener("storage", (event) => {
+  if (event.key === STORAGE_KEY) {
+    blocked = true;
+    notice =
+      "Progress changed in another tab. Reload to continue with the latest save.";
+    render();
+  }
+});
+const icon = (name) =>
+  ({ fire: "♨", xp: "✦", check: "✓", lock: "·", play: "▸", arrow: "↗" })[
+    name
+  ] || "";
+function parrot(size = 180) {
+  return `<svg class="parrot" width="${size}" height="${size}" viewBox="0 0 220 220" role="img" aria-label="Vox the parrot"><ellipse cx="109" cy="202" rx="65" ry="7" fill="#203e3520"/><path d="M92 151l-20 49 32-18 17 16 8-57" fill="#357c70"/><path d="M79 51c-6-15 0-26 7-31l12 22c3-20 12-28 22-28l-1 28c27 5 43 29 39 58l-6 42c-5 31-28 46-55 39-30-7-43-31-37-62l6-41q3-17 13-27" fill="#ef8069"/><path d="M117 65c-8-17 6-34 25-27 20 7 27 25 23 46l-27 9" fill="#f5e6c6"/><path d="M154 55c35-2 45 19 31 42l-28-20z" fill="#eab946"/><path d="M158 78l24 18q-8 14-24 10" fill="#d79b32"/><circle cx="141" cy="57" r="5" fill="#203e35"/><circle cx="143" cy="55" r="1.5" fill="white"/><path d="M63 101c34-20 66 9 54 43-9 21-29 27-47 15-13-12-16-32-7-58" fill="#70b5a2"/><path d="M71 121q7 22 24 21M77 112q10 18 25 19" fill="none" stroke="#438d7e" stroke-width="4" stroke-linecap="round"/><path d="M96 179v10m25-9v9m-31 2h14m12 0h15" stroke="#203e35" stroke-width="5" stroke-linecap="round"/></svg>`;
+}
+function stats() {
+  const d = state.activity[dayKey()] || { correct: 0 };
+  return `<div class="stats"><span title="Complete a lesson or game round on consecutive days"><b>${icon("fire")} ${streak(state).current}</b> day streak</span><span><b>${icon("xp")} ${totalXP(state)}</b> XP</span><span class="today-stat"><b>${Math.min(5, d.correct)}/5</b> today</span></div>`;
+}
+function shell(content) {
+  return `<aside class="sidebar"><a class="brand" href="#learn" aria-label="Vox home"><img src="favicon.svg" width="38" height="38" alt="">vox<span class="brand-dot">.</span></a><nav aria-label="Main navigation">${[
+    ["learn", "Learn", "▤"],
+    ["games", "Play", "◇"],
+    ["progress", "Progress", "◷"],
+  ]
+    .map(
+      ([id, label, symbol]) =>
+        `<button data-nav="${id}" ${view === id ? 'aria-current="page"' : ""}><span aria-hidden="true">${symbol}</span>${label}</button>`,
+    )
+    .join(
+      "",
+    )}</nav><div class="course-switch"><label for="from">I speak</label><select id="from">${Object.entries(
+    languages,
+  )
+    .map(
+      ([id, l]) =>
+        `<option value="${id}" ${state.from === id ? "selected" : ""}>${l.native}</option>`,
+    )
+    .join(
+      "",
+    )}</select><label for="to">I’m learning</label><select id="to">${Object.entries(
+    languages,
+  )
+    .map(
+      ([id, l]) =>
+        `<option value="${id}" ${state.to === id ? "selected" : ""} ${id === state.from ? "disabled" : ""}>${l.native}</option>`,
+    )
+    .join(
+      "",
+    )}</select></div><p class="local-note">Free to learn. No hearts, no paywalls.<br>Progress stays in this browser.</p></aside><div class="workspace"><header><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span>${stats()}</header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
+}
+function lessonCard(l, index) {
+  const done = course(state).completed[l.id],
+    open = unlocked(state, index);
+  return `<button class="lesson ${done ? "complete" : ""} ${open ? "" : "locked"}" data-lesson="${l.id}" ${!open ? "disabled" : ""}><span class="lesson-number" aria-hidden="true">${done ? "✓" : index + 1}</span><span><strong>${e(l.title)}</strong><small>${l.words.length === 3 ? "6 questions" : "Practice"} · ${done ? "Completed · play again" : open ? "Ready to start" : "Complete the previous lesson"}</small></span><span class="lesson-arrow" aria-hidden="true">${open ? "→" : "·"}</span></button>`;
+}
+function challenge() {
+  const d = state.activity[dayKey()] || { correct: 0, bonus: false };
+  return `<section class="challenge card"><div class="card-heading"><h2>Today’s challenge</h2><span class="reward">+20 XP</span></div><p>Get five answers right in any lesson or game.</p><div class="challenge-steps" aria-label="${Math.min(5, d.correct)} of 5 correct answers">${Array.from({ length: 5 }, (_, i) => `<span class="${d.correct > i ? "filled" : ""}">${d.correct > i ? "✓" : i + 1}</span>`).join("")}</div><p class="small">${d.bonus ? "Complete! Your bonus has been added." : Math.min(5, d.correct) + " of 5 · A new challenge each day"}</p></section>`;
+}
+function home() {
+  const next = nextLesson(state),
+    done = Object.keys(course(state).completed).length;
+  return `<section class="welcome-panel"><div><p class="section-kicker">${done ? "Welcome back" : "Your first words"}</p><h1>${done ? "Keep your " + languages[state.to].name + " going." : "Let’s speak " + languages[state.to].name + "."}</h1><p>Start with useful words. Put them to work in a game.</p>${state.session ? '<button class="primary" data-action="resume">Resume your round →</button>' : `<button class="primary" data-lesson="${next?.id || lessons[0].id}">${next ? "Start " + (done ? "next lesson" : "learning") : "Practise again"} →</button>`}</div><div class="mascot-scene">${parrot()}<span class="hello-bubble" lang="${state.to}">${e(units[0].words[0][state.to])}!</span></div></section><div class="learn-grid"><section class="course-path"><div class="section-heading"><h2>Your learning path</h2><span>${done}/${lessons.length} lessons</span></div><p class="small">Starter course · Everyday words and short expressions</p>${units
+    .map(
+      (u, idx) =>
+        `<section class="unit ${idx === next?.unit ? "current-unit" : ""}"><div class="unit-heading"><span>${String(idx + 1).padStart(2, "0")}</span><div><h3>${u.title}</h3><p>${u.description}</p></div></div>${lessons
+          .filter((l) => l.unit === idx)
+          .map((l) => lessonCard(l, lessons.indexOf(l)))
+          .join("")}</section>`,
+    )
+    .join(
+      "",
+    )}</section><aside class="side-cards">${challenge()}<section class="card game-teaser"><div class="mini-tiles" aria-hidden="true"><span>${e(units[0].words[0][state.from])}</span><span>${e(units[0].words[0][state.to])}</span></div><h2>Make it a game</h2><p>Match a pair, build a sentence, or race the clock.</p><button class="secondary" data-nav="games">Pick a game →</button></section><details class="course-note"><summary>About this course</summary><p>An introductory collection of 36 words and expressions, with 12 sentence examples. It is a starting point, not a complete fluency course. Examples include masculine forms and a polite French register. Audio uses available browser voices.</p></details></aside></div>`;
+}
+function games() {
+  return `<div class="page-heading"><h1>A different way to practise.</h1><p>Games use words from your current unit and earlier lessons.</p></div><div class="game-grid">${[
+    [
+      "pairs",
+      "Word pairs",
+      "Match five words with their translations. Take your time.",
+      "5 pairs · Untimed",
+      "match-art",
+    ],
+    [
+      "sentence",
+      "Sentence studio",
+      "Put the words in order and see how the language fits together.",
+      "3 sentences · Untimed",
+      "sentence-art",
+    ],
+    [
+      "quickfire",
+      "Quickfire",
+      "Pick the right translation before the 45 seconds are up.",
+      "45 seconds · At least 3 right to count",
+      "rush-art",
+    ],
+  ]
+    .map(
+      ([id, title, desc, detail, art]) =>
+        `<article class="game-card"><div class="game-art ${art}" aria-hidden="true">${id === "pairs" ? "<span>hola</span><span>hello</span>" : id === "sentence" ? "<span>I</span><span>like</span><span>words</span>" : "<span>45</span>"}</div><div class="game-info"><h2>${title}</h2><p>${desc}</p><small>${detail}</small><button class="primary" data-game="${id}">Play ${title.toLowerCase()} →</button></div></article>`,
+    )
+    .join(
+      "",
+    )}</div><section class="games-footnote">${parrot(85)}<p>Wrong answers come with explanations. Try an untimed game whenever you want more room to think.</p></section>`;
+}
+function progress() {
+  const s = streak(state),
+    done = Object.keys(course(state).completed).length;
+  return `<div class="page-heading"><h1>Look how far you’ve come.</h1><p>Your ${languages[state.to].name} progress, one session at a time.</p></div><div class="progress-stats"><article><span>Current streak</span><strong>${s.current}<small> days</small></strong></article><article><span>Longest streak</span><strong>${s.longest}<small> days</small></strong></article><article><span>Total XP</span><strong>${totalXP(state)}</strong></article></div><section class="card week-card"><h2>Your last seven days</h2><div class="week">${Array.from(
+    { length: 7 },
+    (_, i) => {
+      const key = shiftDay(dayKey(), i - 6),
+        d = state.activity[key],
+        date = new Date(key + "T12:00:00");
+      return `<div><span>${date.toLocaleDateString("en", { weekday: "short" })}</span><b class="${d?.sessions ? "active-day" : ""}" title="${key}: ${d?.sessions || 0} completed sessions">${d?.sessions ? "✓" : date.getDate()}</b><small>${d?.xp || 0} XP</small></div>`;
+    },
+  ).join(
+    "",
+  )}</div></section><section class="card"><h2>${languages[state.to].name} course</h2><p>${done} of ${lessons.length} lessons completed.</p><progress max="${lessons.length}" value="${done}" aria-label="Completed lessons">${done}</progress><p class="small">Complete a lesson with at least 80% correct to open the next one. Replaying a completed lesson earns 5 XP. Streaks count completed lessons or game rounds, not visits.</p><button class="secondary" data-nav="learn">Back to your path →</button></section>${challenge()}<details class="course-note"><summary>Progress and sound settings</summary><label class="check-setting"><input id="sound-setting" type="checkbox" ${state.sound ? "checked" : ""}>Enable pronunciation buttons</label><div class="backup-actions"><button class="secondary" data-action="backup">Download progress backup</button><button class="secondary" data-action="restore-progress">Restore backup</button></div><input id="progress-file" type="file" accept="application/json,.json" hidden><p id="restore-status" role="status">Backups move your progress between browsers. Account sync is not available yet.</p></details>`;
+}
+let preview = null;
+function startLesson(id) {
+  const l = lessons.find((l) => l.id === id);
+  if (!l || !unlocked(state, lessons.indexOf(l))) return;
+  preview = l;
+  view = "intro";
+  render();
+}
+function intro() {
+  const l = preview;
+  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}</article>`).join("")}</div><p class="small">You can replay lessons as often as you like.</p><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
+}
+function replaceRound() {
+  return (
+    !state.session ||
+    state.session.result ||
+    window.confirm(
+      "Start a new round? The unfinished round will be replaced. Your earned progress stays saved.",
+    )
+  );
+}
+function beginLesson() {
+  if (!preview || !replaceRound()) return;
+  state.session = {
+    mode: "lesson",
+    from: state.from,
+    to: state.to,
+    lessonId: preview.id,
+    questions: questions(preview, state.from, state.to),
+    index: 0,
+    correct: 0,
+    feedback: null,
+  };
+  save();
+  view = "round";
+  render();
+}
+function allowedWords() {
+  return words.filter((w) => w.unit <= poolUnit(state));
+}
+function newRushQuestion(s) {
+  const pool = allowedWords();
+  const w = shuffle(pool)[0];
+  s.word = w.id;
+  s.options = choices(w, s.to, pool).map((w) => w.id);
+  s.selected = null;
+  s.feedback = null;
+}
+function sentenceBank(s) {
+  s.bank = shuffle(
+    sentences[s.ids[s.index]][s.to]
+      .split(" ")
+      .map((text, id) => ({ text, id })),
+  );
+  s.picked = [];
+  s.feedback = null;
+}
+function startGame(mode) {
+  if (!replaceRound()) return;
+  const s = {
+    mode,
+    from: state.from,
+    to: state.to,
+    index: 0,
+    correct: 0,
+    feedback: null,
+  };
+  if (mode === "pairs") {
+    s.ids = shuffle(allowedWords())
+      .slice(0, 5)
+      .map((w) => w.id);
+    s.right = shuffle(s.ids);
+    s.matched = [];
+    s.left = null;
+    s.rightSelected = null;
+  }
+  if (mode === "sentence") {
+    s.ids = shuffle(
+      sentences
+        .map((v, i) => ({ v, i }))
+        .filter(({ v }) => v.unit <= poolUnit(state)),
+    )
+      .slice(0, 3)
+      .map(({ i }) => i);
+    sentenceBank(s);
+  }
+  if (mode === "quickfire") {
+    s.endAt = Date.now() + 45000;
+    s.answered = 0;
+    newRushQuestion(s);
+  }
+  state.session = s;
+  save();
+  view = "round";
+  render();
+}
+function speakButton(text, lang) {
+  if (!state.sound || !("speechSynthesis" in window)) return "";
+  return `<button class="sound-button" data-speak="${e(text)}" data-lang="${lang}" aria-label="Hear ${e(text)} pronounced">◖))</button>`;
+}
+function roundHeader(title, position, total) {
+  return `<div class="round-top"><button class="back-button" data-nav="learn">← Save & leave</button><span>${e(title)}</span>${state.session.mode === "quickfire" ? '<span id="countdown" class="countdown" role="timer"></span>' : `<span>${Math.min(position + 1, total)} / ${total}</span>`}</div>${total ? `<progress max="${total}" value="${position}" aria-label="Round progress"></progress>` : ""}`;
+}
+function feedbackPanel(s) {
+  if (!s.feedback) return "";
+  return `<section class="answer-feedback ${s.feedback.ok ? "correct" : "incorrect"}" role="status"><h2>${s.feedback.ok ? "That’s right." : "Let’s learn this one."}</h2><p>${e(s.feedback.text)}</p>${s.feedback.note ? `<p class="small">${e(s.feedback.note)}</p>` : ""}<button class="primary" data-action="next-question">Continue →</button></section>`;
+}
+function quiz(s) {
+  const q =
+    s.mode === "lesson"
+      ? s.questions[s.index]
+      : { word: s.word, type: "choice", options: s.options };
+  if (!q) return "";
+  const w = words.find((v) => v.id === q.word),
+    typed = q.type === "type";
+  return `${roundHeader(s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, s.mode === "lesson" ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${typed ? "Recall the meaning" : "Choose the translation"}</span><h1>${typed ? "What does this mean?" : "How do you say this?"}</h1><div class="question-word"><span lang="${typed ? s.to : s.from}">${e(w[typed ? s.to : s.from])}</span>${speakButton(w[typed ? s.to : s.from], typed ? s.to : s.from)}</div><p class="answer-direction">Answer in ${languages[typed ? s.from : s.to].name}.</p><form id="answer-form">${
+    typed
+      ? `<label class="sr-only" for="typed-answer">Your translation in ${languages[s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type the meaning…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}">`
+      : `<div class="answer-options">${q.options
+          .map((id, i) => {
+            const opt = words.find((w) => w.id === id);
+            return `<button type="button" class="answer-option ${s.selected === id ? "selected" : ""} ${s.feedback && id === w.id ? "right-answer" : ""}" data-option="${id}" aria-pressed="${s.selected === id}" ${s.feedback ? "disabled" : ""}><span class="option-index">${i + 1}</span><span lang="${s.to}">${e(opt[s.to])}</span></button>`;
+          })
+          .join("")}</div>`
+  }${!s.feedback ? `<button class="primary check-answer" ${!typed && !s.selected ? "disabled" : ""}>Check answer</button>` : ""}</form>${feedbackPanel(s)}</section>`;
+}
+function matchGame(s) {
+  return `${roundHeader("Word pairs", s.matched.length, 5)}<section class="exercise"><h1>Find the pairs.</h1><p>Choose a word on the left, then its translation on the right.</p><div class="pair-board">${[
+    s.ids,
+    s.right,
+  ]
+    .map(
+      (ids, col) =>
+        `<div class="pair-column" aria-label="${languages[col ? s.to : s.from].name}">${ids
+          .map((id) => {
+            const w = words.find((w) => w.id === id),
+              matched = s.matched.includes(id);
+            return `<button class="pair-tile ${matched ? "matched" : ""} ${(col ? s.rightSelected : s.left) === id ? "selected" : ""}" data-pair="${id}" data-column="${col}" aria-pressed="${(col ? s.rightSelected : s.left) === id}" ${matched ? "disabled" : ""}><span lang="${col ? s.to : s.from}">${e(w[col ? s.to : s.from])}</span>${matched ? ' <span aria-hidden="true">✓</span>' : ""}</button>`;
+          })
+          .join("")}</div>`,
+    )
+    .join(
+      "",
+    )}</div><p class="pair-message" role="status">${e(s.message || "Five matches. No timer.")}</p></section>`;
+}
+function sentenceGame(s) {
+  const sentence = sentences[s.ids[s.index]];
+  return `${roundHeader("Sentence studio", s.index, 3)}<section class="exercise"><h1>Build the sentence.</h1><p class="sentence-prompt" lang="${s.from}">${e(sentence[s.from])}</p><p class="answer-direction">Arrange the words in ${languages[s.to].name}.</p><div class="sentence-answer" aria-label="Your sentence">${s.picked.map((id) => `<button data-unpick="${id}" ${s.feedback ? "disabled" : ""} lang="${s.to}">${e(s.bank.find((v) => v.id === id)?.text)}</button>`).join("") || "<span>Your words go here</span>"}</div><div class="word-bank" aria-label="Available words">${s.bank.map(({ id, text }) => `<button data-pick="${id}" ${s.picked.includes(id) || s.feedback ? "disabled" : ""} lang="${s.to}">${e(text)}</button>`).join("")}</div>${!s.feedback ? '<button class="primary" data-action="check-sentence" ' + (s.picked.length !== s.bank.length ? "disabled" : "") + ">Check sentence</button>" : ""}${feedbackPanel(s)}</section>`;
+}
+function completeRound() {
+  const s = state.session;
+  if (!s || s.result || blocked) return;
+  const total =
+    s.mode === "lesson"
+      ? s.questions.length
+      : s.mode === "pairs"
+        ? 5
+        : s.mode === "sentence"
+          ? 3
+          : s.answered;
+  s.result = {
+    ...finish(state, { ...s, total }),
+    correct: s.correct,
+    total,
+    mode: s.mode,
+  };
+  save();
+  render();
+}
+function resultScreen(s) {
+  const r = s.result;
+  return `<section class="round-result">${parrot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}<p class="small">Daily challenge bonuses are tracked separately on your home screen.</p><div class="result-actions"><button class="primary" data-action="finish-round">${s.mode === "lesson" ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
+}
+function round() {
+  const s = state.session;
+  if (!s) {
+    view = "learn";
+    return home();
+  }
+  if (s.result) return resultScreen(s);
+  return s.mode === "pairs"
+    ? matchGame(s)
+    : s.mode === "sentence"
+      ? sentenceGame(s)
+      : quiz(s);
+}
+function render(focus = true) {
+  clearInterval(timer);
+  timer = null;
+  const content =
+    view === "learn"
+      ? home()
+      : view === "games"
+        ? games()
+        : view === "progress"
+          ? progress()
+          : view === "intro" && preview
+            ? intro()
+            : round();
+  $("app").innerHTML = shell(content);
+  if (blocked)
+    document
+      .querySelectorAll("main button,main input,aside select")
+      .forEach((n) => (n.disabled = true));
+  if (focus) {
+    const h = document.querySelector("main h1");
+    if (h) {
+      h.tabIndex = -1;
+      h.focus({ preventScroll: true });
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  if (
+    view === "round" &&
+    state.session?.mode === "quickfire" &&
+    !state.session.result
+  ) {
+    const tick = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((state.session.endAt - Date.now()) / 1000),
+      );
+      if ($("countdown")) $("countdown").textContent = remaining + "s";
+      if (!remaining) completeRound();
+    };
+    tick();
+    if (!state.session?.result) timer = setInterval(tick, 250);
+  }
+}
+function checkQuiz(form) {
+  const s = state.session;
+  if (!s || s.feedback || s.result) return;
+  if (s.mode === "quickfire" && Date.now() >= s.endAt) {
+    completeRound();
+    return;
+  }
+  const q =
+      s.mode === "lesson"
+        ? s.questions[s.index]
+        : { word: s.word, type: "choice" },
+    w = words.find((w) => w.id === q.word);
+  if (q.type === "choice" && !s.selected) return;
+  const answer =
+    q.type === "type" ? new FormData(form).get("answer")?.trim() : s.selected;
+  if (!answer) return;
+  const lang = q.type === "type" ? s.from : s.to,
+    ok = q.type === "type" ? isCorrect(answer, w, lang) : answer === w.id;
+  if (ok) {
+    s.correct++;
+    addCorrect(state);
+  }
+  s.answer = q.type === "type" ? answer : "";
+  s.feedback = {
+    ok,
+    text: w[s.to] + " = " + w[s.from],
+    note:
+      ok &&
+      q.type === "type" &&
+      String(answer).toLowerCase() !== w[lang].toLowerCase()
+        ? "The standard expression is shown above. Accents and punctuation are forgiving in this starter course."
+        : "",
+  };
+  if (s.mode === "quickfire") s.answered++;
+  save();
+  render(false);
+  document.querySelector('[data-action="next-question"]')?.focus();
+}
+function nextQuestion() {
+  const s = state.session;
+  if (!s?.feedback || s.result) return;
+  s.index++;
+  s.feedback = null;
+  s.answer = "";
+  s.selected = null;
+  if (
+    (s.mode === "lesson" && s.index === s.questions.length) ||
+    (s.mode === "sentence" && s.index === 3)
+  ) {
+    completeRound();
+    return;
+  }
+  if (s.mode === "sentence") sentenceBank(s);
+  if (s.mode === "quickfire") {
+    if (Date.now() >= s.endAt) {
+      completeRound();
+      return;
+    }
+    newRushQuestion(s);
+  }
+  save();
+  render();
+}
+document.addEventListener("submit", (event) => {
+  if (event.target.id === "answer-form") {
+    event.preventDefault();
+    if (!blocked) checkQuiz(event.target);
+  }
+});
+document.addEventListener("change", (event) => {
+  if (blocked) return;
+  if (["from", "to"].includes(event.target.id)) {
+    const id = event.target.id,
+      value = event.target.value;
+    if (
+      state.session &&
+      !state.session.result &&
+      !confirm(
+        "Switch languages? Your unfinished round will end. Completed lessons stay saved.",
+      )
+    ) {
+      render(false);
+      return;
+    }
+    if (id === "from") {
+      const old = state.from;
+      state.from = value;
+      if (state.to === value) state.to = old;
+    } else state.to = value;
+    state.session = null;
+    preview = null;
+    view = "learn";
+    save();
+    render();
+  }
+  if (event.target.id === "sound-setting") {
+    state.sound = event.target.checked;
+    save();
+  }
+});
+document.addEventListener("click", (event) => {
+  const b = event.target.closest("button,a.brand");
+  if (!b || b.disabled) return;
+  if (b.matches("a.brand")) {
+    event.preventDefault();
+    view = "learn";
+    render();
+    return;
+  }
+  if (b.dataset.nav) {
+    view = b.dataset.nav;
+    render();
+    return;
+  }
+  if (b.dataset.speak) {
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(b.dataset.speak);
+      utterance.lang = languages[b.dataset.lang].locale;
+      utterance.rate = 0.85;
+      utterance.onerror = () => {
+        const status = $("audio-status");
+        if (status)
+          status.textContent =
+            "Pronunciation is unavailable on this device. You can continue without audio.";
+      };
+      speechSynthesis.speak(utterance);
+    }
+    return;
+  }
+  if (b.dataset.action === "reload") {
+    location.reload();
+    return;
+  }
+  if (blocked) return;
+  if (b.dataset.lesson) {
+    startLesson(b.dataset.lesson);
+    return;
+  }
+  if (b.dataset.game) {
+    startGame(b.dataset.game);
+    return;
+  }
+  const s = state.session;
+  if (b.dataset.option && s && !s.feedback && !s.result) {
+    s.selected = b.dataset.option;
+    save();
+    render(false);
+    document.querySelector(`[data-option="${b.dataset.option}"]`)?.focus();
+    return;
+  }
+  if (b.dataset.pair && s?.mode === "pairs" && !s.result) {
+    if (b.dataset.column === "0") s.left = b.dataset.pair;
+    else s.rightSelected = b.dataset.pair;
+    if (s.left && s.rightSelected) {
+      const w = words.find((v) => v.id === s.left);
+      if (s.left === s.rightSelected) {
+        s.matched.push(s.left);
+        s.correct++;
+        addCorrect(state);
+        s.message = w[s.from] + " = " + w[s.to] + " ✓";
+      } else {
+        s.message = w[s.from] + " means " + w[s.to] + ". Try that pair.";
+      }
+      s.left = null;
+      s.rightSelected = null;
+    }
+    save();
+    if (s.matched.length === 5) completeRound();
+    else render(false);
+    return;
+  }
+  if (b.dataset.pick !== undefined && s?.mode === "sentence" && !s.feedback) {
+    const id = Number(b.dataset.pick);
+    if (!s.picked.includes(id)) s.picked.push(id);
+    save();
+    render(false);
+    return;
+  }
+  if (b.dataset.unpick !== undefined && s?.mode === "sentence" && !s.feedback) {
+    s.picked = s.picked.filter((id) => id !== Number(b.dataset.unpick));
+    save();
+    render(false);
+    return;
+  }
+  switch (b.dataset.action) {
+    case "resume":
+      view = "round";
+      render();
+      break;
+    case "begin-lesson":
+      beginLesson();
+      break;
+    case "next-question":
+      nextQuestion();
+      break;
+    case "check-sentence": {
+      if (!s || s.feedback || s.picked.length !== s.bank.length) return;
+      const sentence = sentences[s.ids[s.index]],
+        answer = s.picked
+          .map((id) => s.bank.find((v) => v.id === id).text)
+          .join(" "),
+        ok = normalize(answer) === normalize(sentence[s.to]);
+      if (ok) {
+        s.correct++;
+        addCorrect(state);
+      }
+      s.feedback = {
+        ok,
+        text: sentence[s.to] + " = " + sentence[s.from],
+        note: sentence.note,
+      };
+      save();
+      render(false);
+      document.querySelector('[data-action="next-question"]')?.focus();
+      break;
+    }
+    case "finish-round": {
+      const mode = s.mode;
+      state.session = null;
+      save();
+      view = mode === "lesson" ? "learn" : "games";
+      render();
+      break;
+    }
+    case "replay": {
+      const { mode, lessonId } = s;
+      state.session = null;
+      if (mode === "lesson") startLesson(lessonId);
+      else startGame(mode);
+      break;
+    }
+    case "restore-progress":
+      $("progress-file")?.click();
+      break;
+    case "backup": {
+      const blob = new Blob([JSON.stringify(state, null, 2)], {
+          type: "application/json",
+        }),
+        url = URL.createObjectURL(blob),
+        a = document.createElement("a");
+      a.href = url;
+      a.download = "vox-progress.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      break;
+    }
+  }
+});
+document.addEventListener("change", async (event) => {
+  if (event.target.id !== "progress-file" || blocked) return;
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 2_000_000)
+      throw Error("Choose a Vox backup smaller than 2 MB.");
+    const raw = JSON.parse(await file.text());
+    if (raw?.version !== 1 || !raw.courses || !raw.activity)
+      throw Error("This is not a Vox progress backup.");
+    pairKey(raw.from, raw.to);
+    const clean = restore(raw);
+    if (clean.session && !validSession(clean.session)) clean.session = null;
+    if (
+      !confirm(
+        "Restore this backup? It will replace the progress saved in this browser.",
+      )
+    )
+      return;
+    clean.revision = state.revision;
+    state = clean;
+    view = "progress";
+    preview = null;
+    save();
+    render();
+  } catch (error) {
+    const status = $("restore-status");
+    if (status) status.textContent = "Could not restore: " + error.message;
+  }
+});
+render(false);

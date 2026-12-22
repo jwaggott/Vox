@@ -1,0 +1,59 @@
+# Vox
+
+A free, original language-learning prototype with a parrot companion. English, Spanish and French work in all six learning directions.
+
+## Included
+
+- A 12-lesson starter path per language direction, with word previews, translation choices and typed recall.
+- Word pairs: five translation matches without a timer.
+- Sentence studio: three word-order puzzles with explanations.
+- Quickfire: a 45-second vocabulary round; three correct answers completes the round.
+- A daily five-answer challenge, XP, current and longest streaks, and seven-day activity.
+- Saved courses, interrupted rounds and progress stored in this browser. Course directions have separate lesson completion; daily activity is shared.
+- Optional pronunciation through the browser's available text-to-speech voices.
+- Responsive layouts, keyboard-accessible controls and reduced-motion support.
+
+No paid dependencies, hearts, ads, external lesson API or account requirement. Instructions are currently in English. The curriculum contains 36 introductory word concepts and 12 sentence examples, not a complete course or a fluency assessment. It needs review by qualified teachers before expanding. Vocabulary examples include masculine forms and polite French expressions; regional alternatives are not exhaustive. Typed answers tolerate accents and punctuation and always show the standard expression.
+
+## Run
+
+Requires Node 20 or later. No dependency installation is needed.
+
+```sh
+npm start
+```
+
+Open http://localhost:4180. Set `PORT` to choose another port.
+
+```sh
+npm run check
+npm test
+npm run build
+```
+
+`dist/` is a standalone static website that can be hosted under a subdirectory. The build contains only the app files. It makes no backend requests. The server is for local development, not an authenticated production service.
+
+## Progress rules
+
+A lesson needs five correct answers out of six to open the next lesson. Passing a new lesson earns 20 XP plus 10 for a perfect round; replay earns 5 XP. Word pairs and sentence rounds earn 10 XP. Quickfire earns 2 XP per correct answer, up to 20, if at least three are correct. Getting five answers right awards a separate 20 XP daily bonus once per local date. Correct answers remain useful toward the daily challenge even if a lesson is not passed.
+
+Streaks count completed lessons or game rounds on consecutive local calendar dates. Yesterday's streak is retained until today ends. There are no streak penalties or purchases. Progress is local, can be edited locally, and is not suitable for a competitive leaderboard. Validated backups let you move progress between browsers; account synchronization is not implemented. If storage fails the app shows a warning. A second tab changing the save blocks stale writes and asks for a reload.
+
+## Next development
+
+Review lesson wording with native speakers, expand grammar and conversational units, add accessible listening exercises, and support account synchronization. No integration into other projects is part of this initial build.
+
+## Attribution
+
+Created for John Waggott. Original code, parrot vector artwork and starter lesson collection developed with AI assistance from Codex. Vox is an independent project and is not affiliated with Duolingo.
+
+## Browser verification
+
+With the local server running, install Python Playwright and Chromium, then run:
+
+```sh
+python tests/browser.py
+python tests/edge_browser.py
+```
+
+The scripts use `/usr/bin/chromium`. `VOX_URL` overrides the default local URL. Tests exercise every learning direction, lesson mastery, wrong-answer feedback, interrupted lessons, all game modes, Quickfire deadline persistence, daily bonus deduplication, local streaks, backup transfer and rejection, stale-tab protection, keyboard input, storage failure, and layouts from 320 to 1440 pixels.
