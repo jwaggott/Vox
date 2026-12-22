@@ -7,6 +7,7 @@ for (const name of [
   "style.css",
   "favicon.svg",
   "src",
+  "assets",
   "vendor",
   "account-config.json",
 ])
