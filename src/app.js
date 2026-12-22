@@ -191,12 +191,8 @@ function feedbackSound(correct) {
     oscillator.start(now); oscillator.stop(now + 0.26);
   } catch { /* Learning remains usable when audio is unavailable. */ }
 }
-function parrot(size = 180) {
-  return `<svg class="parrot" width="${size}" height="${size}" viewBox="0 0 220 220" role="img" aria-label="Vox the parrot"><ellipse cx="109" cy="202" rx="65" ry="7" fill="#203e3520"/><path d="M92 151l-20 49 32-18 17 16 8-57" fill="#357c70"/><path d="M79 51c-6-15 0-26 7-31l12 22c3-20 12-28 22-28l-1 28c27 5 43 29 39 58l-6 42c-5 31-28 46-55 39-30-7-43-31-37-62l6-41q3-17 13-27" fill="#4e9e39"/><path d="M117 65c-8-17 6-34 25-27 20 7 27 25 23 46l-27 9" fill="#f5e6c6"/><path d="M154 55c35-2 45 19 31 42l-28-20z" fill="#f48760"/><path d="M158 78l24 18q-8 14-24 10" fill="#de634b"/><circle cx="141" cy="57" r="5" fill="#203e35"/><circle cx="143" cy="55" r="1.5" fill="white"/><path d="M63 101c34-20 66 9 54 43-9 21-29 27-47 15-13-12-16-32-7-58" fill="#287336"/><path d="M71 121q7 22 24 21M77 112q10 18 25 19" fill="none" stroke="#165b30" stroke-width="4" stroke-linecap="round"/><path d="M96 179v10m25-9v9m-31 2h14m12 0h15" stroke="#203e35" stroke-width="5" stroke-linecap="round"/></svg>`;
-}
-function stats() {
-  const d = state.activity[dayKey()] || { correct: 0 };
-  return `<div class="stats"><span title="Complete a lesson or game round on consecutive days"><b>${icon("fire")} ${streak(state).current}</b> day streak</span><span><b>${icon("xp")} ${totalXP(state)}</b> XP</span><span class="today-stat"><b>${Math.min(5, d.correct)}/5</b> today</span></div>`;
+function mascot(size = 180) {
+  return `<img class="echo-mascot" src="assets/echo.png" width="${size}" height="${size}" alt="Echo the gecko holding word cards">`;
 }
 function navigationIcon(id) {
   const paths = {
@@ -207,7 +203,7 @@ function navigationIcon(id) {
   return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[id]}</svg>`;
 }
 function shell(content) {
-  return `<aside class="sidebar"><a class="brand" href="#learn" aria-label="Vox home"><img src="favicon.svg" width="38" height="38" alt="">vox<span class="brand-dot">.</span></a><nav aria-label="Main navigation">${[
+  return `<aside class="sidebar"><a class="brand" href="#learn" aria-label="Vox home"><img src="assets/echo.png" width="38" height="38" alt="">vox<span class="brand-dot">.</span></a><nav aria-label="Main navigation">${[
     ["learn", "Learn", "▱"],
     ["games", "Play", "▷"],
     ["progress", "Progress", "▥"],
@@ -218,7 +214,7 @@ function shell(content) {
     )
     .join(
       "",
-    )}</nav><div class="course-switch"><label for="from">From</label><select id="from">${Object.entries(
+    )}</nav><details class="language-picker"><summary>${languages[state.to].name}<span aria-hidden="true">⌄</span></summary><div class="course-switch"><label for="from">From</label><select id="from">${Object.entries(
     languages,
   )
     .map(
@@ -236,7 +232,7 @@ function shell(content) {
     )
     .join(
       "",
-    )}</select></div><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header class="session-header"><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account"><button class="sound-toggle" data-action="toggle-sound" aria-pressed="${soundEnabled}">Sound ${soundEnabled ? "on" : "off"}</button>${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
+    )}</select></div></details><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header class="session-header"><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account"><button class="sound-toggle" data-action="toggle-sound" aria-pressed="${soundEnabled}">Sound ${soundEnabled ? "on" : "off"}</button>${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
 }
 function lessonCard(l, index) {
   const done = course(state).completed[l.id],
@@ -251,7 +247,7 @@ function home() {
   const next = nextLesson(state) || lessons[0];
   const done = Object.keys(course(state).completed).length;
   const current = units[next.unit];
-  return `<section class="dashboard"><h1 class="dashboard-title">Ready for a conversation?</h1><div class="dashboard-top"><section class="welcome-panel"><div><p class="section-kicker">${languages[state.to].name} · Unit ${next.unit + 1}</p><h2>${e(current.title)}</h2><p>${e(current.description)}</p>${state.session ? '<button class="primary" data-action="resume">Resume your round →</button>' : `<button class="primary" data-lesson="${next.id}">Start lesson →</button>`}</div><div class="mascot-scene">${parrot()}<span class="hello-bubble" lang="${state.to}">${e(units[0].words[0][state.to])}!</span></div></section>${challenge()}</div><section class="active-lessons" aria-label="Current unit lessons">${lessons.filter(l => l.unit === next.unit).map(l => lessonCard(l, lessons.indexOf(l))).join("")}</section><section class="practice-section"><h2>Practise your way</h2><div class="practice-cards"><button data-game="pairs" class="practice-card"><span><strong>Word pairs</strong><small>Match words with their meaning.</small></span><span class="tile-art" aria-hidden="true">hola <i>hello</i></span></button><button data-game="sentence" class="practice-card"><span><strong>Sentence studio</strong><small>Put useful phrases together.</small></span><span class="tile-art" aria-hidden="true">Me <i>llamo</i> Alex</span></button></div></section><details class="full-course"><summary>Your learning path <span>${done}/${lessons.length} lessons</span></summary><div class="course-path">${units.map((u, idx) => idx === next.unit ? "" : `<section class="unit"><div class="unit-heading"><span>${idx + 1}</span><div><h3>${e(u.title)}</h3><p>${e(u.description)}</p></div></div>${lessons.filter(l => l.unit === idx).map(l => lessonCard(l, lessons.indexOf(l))).join("")}</section>`).join("")}</div></details><details class="course-note"><summary>About this course</summary><p>A starter collection of 42 words and expressions. Audio uses available browser voices.</p></details></section>`;
+  return `<section class="dashboard"><h1 class="dashboard-title">Ready for a conversation?</h1><div class="dashboard-top"><section class="welcome-panel"><div><p class="section-kicker">${languages[state.to].name} · Unit ${next.unit + 1}</p><h2>${e(current.title)}</h2><p>${e(current.description)}</p>${state.session ? '<button class="primary" data-action="resume">Resume your round →</button>' : `<button class="primary" data-lesson="${next.id}">Start lesson →</button>`}</div><div class="mascot-scene">${mascot()}<span class="hello-bubble" lang="${state.to}">${e(units[0].words[0][state.to])}!</span></div></section>${challenge()}</div><section class="active-lessons" aria-label="Current unit lessons">${lessons.filter(l => l.unit === next.unit).map(l => lessonCard(l, lessons.indexOf(l))).join("")}</section><section class="practice-section"><h2>Practise your way</h2><div class="practice-cards"><button data-game="pairs" class="practice-card"><span><strong>Word pairs</strong><small>Match words with their meaning.</small></span><span class="tile-art" aria-hidden="true">hola <i>hello</i></span></button><button data-game="sentence" class="practice-card"><span><strong>Sentence studio</strong><small>Put useful phrases together.</small></span><span class="tile-art" aria-hidden="true">Me <i>llamo</i> Alex</span></button></div></section><details class="full-course"><summary>Your learning path <span>${done}/${lessons.length} lessons</span></summary><div class="course-path">${units.map((u, idx) => idx === next.unit ? "" : `<section class="unit"><div class="unit-heading"><span>${idx + 1}</span><div><h3>${e(u.title)}</h3><p>${e(u.description)}</p></div></div>${lessons.filter(l => l.unit === idx).map(l => lessonCard(l, lessons.indexOf(l))).join("")}</section>`).join("")}</div></details><details class="course-note"><summary>About this course</summary><p>A starter collection of 42 words and expressions. Audio uses available browser voices.</p></details></section>`;
 }
 function games() {
   return `<div class="page-heading"><h1>A different way to practise.</h1><p>Games use words from your current unit and earlier lessons.</p></div><div class="game-grid">${[
@@ -283,7 +279,7 @@ function games() {
     )
     .join(
       "",
-    )}</div><section class="games-footnote">${parrot(85)}<p>Wrong answers come with explanations. Try an untimed game whenever you want more room to think.</p></section>`;
+    )}</div><section class="games-footnote">${mascot(85)}<p>Wrong answers come with explanations. Try an untimed game whenever you want more room to think.</p></section>`;
 }
 function progress() {
   const s = streak(state),
@@ -471,7 +467,7 @@ function completeRound() {
 }
 function resultScreen(s) {
   const r = s.result;
-  return `<section class="round-result">${parrot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}<p class="small">Daily challenge bonuses are tracked separately on your home screen.</p><div class="result-actions"><button class="primary" data-action="finish-round">${s.mode === "lesson" ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
+  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}<p class="small">Daily challenge bonuses are tracked separately on your home screen.</p><div class="result-actions"><button class="primary" data-action="finish-round">${s.mode === "lesson" ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
 }
 function round() {
   const s = state.session;
@@ -567,7 +563,7 @@ function checkQuiz(form) {
       q.type === "type" &&
       String(answer).toLowerCase() !== w[lang].toLowerCase()
         ? "The standard expression is shown above. Accents and punctuation are forgiving in this starter course."
-        : (!ok && q.type === "type" ? "Spelling correction: “" + w[lang] + "”. " : "") + usageNote(w),
+        : (!ok && q.type === "type" ? "Suggested correction: “" + w[lang] + "”. " : "") + usageNote(w),
   };
   if (s.mode === "quickfire") s.answered++;
   save();

@@ -20,7 +20,10 @@ with sync_playwright() as p:
   assert page.locator('.answer-feedback.correct').is_visible()
   click_action('next-question')
  for source,target in [('en','es'),('en','fr'),('es','en'),('es','fr'),('fr','en'),('fr','es')]:
-  page.locator('#from').select_option(source);page.locator('#to').select_option(target)
+  page.locator('.language-picker summary').click()
+  page.locator('#from').select_option(source)
+  if not page.locator('.language-picker').get_attribute('open') == '': page.locator('.language-picker summary').click()
+  page.locator('#to').select_option(target)
   page.locator('.welcome-panel [data-lesson]').click();click_action('begin-lesson')
   for i in range(6):
    if i==3:
