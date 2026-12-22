@@ -4,7 +4,7 @@
 
 - GitHub source and meaningful milestone commits are connected to `jwaggott/Vox` on `main`.
 - GitHub checks run syntax, curriculum, reward, sync and real-Postgres database tests, then build the app.
-- The Publish Vox workflow is ready. It builds an artifact and skips deployment while the owner has not enabled Pages.
+- GitHub Pages is enabled. Deployment run 51168471196 succeeded, and https://jwaggott.github.io/Vox/ serves curriculum bytes matching commit 6e326d2. Future main pushes deploy automatically.
 - A Supabase project named Vox is created in **Jwaggott.org**, in **ca-central-1**, at the quoted **$0/month** project price. Free-tier usage limits still apply; no paid resources were enabled.
 - Project reference: `wwewewqbiyhfiikdhqey`. Its API URL and migration version are recorded in `supabase/project.json`; no credentials are stored there.
 - Migration `20261222203942_vox_private_account_progress` is applied to the hosted database. The repository filename matches the recorded remote migration version.
@@ -22,7 +22,7 @@ The owner said they will grant or complete the remaining setup later. No further
 
 Remaining activation work:
 
-1. Enable GitHub Actions under repository Settings → Pages and deploy the workflow; verify the resulting permanent URL.
+1. Permanent hosting is complete at https://jwaggott.github.io/Vox/.
 2. Set Supabase's Site URL and redirect allowlist to that verified address.
 3. Configure and verify production email delivery for account confirmations and password resets. Supabase's development mail service is not a general public email service.
 4. Put the project's HTTPS URL and modern publishable key into runtime configuration. Never use a secret or service-role key in the frontend.
