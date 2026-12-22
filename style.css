@@ -1932,3 +1932,26 @@ body { background: #faf7ef; color: var(--ink); }
  .dashboard .echo-mascot { width: 160px; }
  .hello-bubble { display: none; }
 }
+/* Echo's trail makes the next step visible and the whole course explorable. */
+.journey { margin: 34px auto; max-width: 720px; }
+.journey-unit { margin: 0 0 32px; border: 1px solid #d8e2de; border-radius: 24px; background: #fffdf7; overflow: hidden; }
+.journey-heading { padding: 22px 28px; background: #e6efed; border-bottom: 1px solid #d8e2de; }
+.journey-current .journey-heading { background: #ccece3; }
+.journey-heading > span { font-size: 12px; text-transform: uppercase; font-weight: 750; letter-spacing: 1.5px; color: #42716d; }
+.journey-heading h2 { margin: 8px 0; font-size: 28px; letter-spacing: -.7px; }
+.journey-heading p { margin: 0; color: #52716f; font-size: 15px; }
+.journey-stops { position: relative; padding: 28px; display: grid; gap: 24px; }
+.journey-stops::before { content: ''; position: absolute; top: 50px; bottom: 50px; left: 63px; width: 4px; background: #d4e8df; }
+.journey .lesson { position: relative; background: #fffdf7; border: 0; padding: 8px 0; margin: 0; gap: 20px; box-shadow: none; }
+.journey .lesson-number { width: 70px; height: 70px; flex-shrink: 0; border-radius: 24px; background: #258f86; border: 0; border-bottom: 5px solid #166c65; color: white; font-size: 25px; font-weight: 800; }
+.journey .lesson.complete .lesson-number { background: #eeb58d; border-color: #d48e61; color: #443c34; }
+.journey .lesson.locked .lesson-number { background: #e1e8e1; border-color: #c4d0c6; color: #83958a; }
+.journey .lesson strong { font-size: 21px; }
+.journey .lesson small { font-size: 13px; margin-top: 7px; }
+.journey .lesson-arrow { display: none; }
+.journey .lesson:not(:disabled):hover .lesson-number { transform: rotate(-5deg) translateY(-2px); }
+.journey .lesson-number { transition: transform 180ms ease; }
+.practice-section { margin: 38px 0; }
+.dashboard .welcome-panel { min-height: 245px; }
+.dashboard .echo-mascot { width: 200px; }
+@media (max-width: 700px) { .journey-stops { padding: 20px; } .journey-stops::before { left: 55px; } .journey-heading { padding: 20px; } .journey .lesson strong { font-size: 18px; } }
