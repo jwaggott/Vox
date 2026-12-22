@@ -1955,3 +1955,6 @@ body { background: #faf7ef; color: var(--ink); }
 .dashboard .welcome-panel { min-height: 245px; }
 .dashboard .echo-mascot { width: 200px; }
 @media (max-width: 700px) { .journey-stops { padding: 20px; } .journey-stops::before { left: 55px; } .journey-heading { padding: 20px; } .journey .lesson strong { font-size: 18px; } }
+.teaching-note { text-align: left; background: #e2f0e9; padding: 20px 24px; border-radius: 18px; margin: 24px 0; }
+.teaching-note h2 { font-size: 18px; margin: 0 0 10px; }
+.teaching-note p { line-height: 1.7; margin: 0; }

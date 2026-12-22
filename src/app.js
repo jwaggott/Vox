@@ -2,6 +2,7 @@ import { AccountController } from "./account-controller.js";
 import {
   languages,
   chapters,
+  teachingNotes,
   units,
   words,
   lessons,
@@ -307,7 +308,7 @@ function startLesson(id) {
 }
 function intro() {
   const l = preview;
-  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}${usageNote(w) ? `<p class="word-usage">${e(usageNote(w))}</p>` : ""}</article>`).join("")}</div><p class="small">You can replay lessons as often as you like.</p><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
+  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><section class="teaching-note"><h2>How it works</h2><p>${e(teachingNotes[l.unit])}</p></section><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}${usageNote(w) ? `<p class="word-usage">${e(usageNote(w))}</p>` : ""}</article>`).join("")}</div><p class="small">You can replay lessons as often as you like.</p><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
 }
 function replaceRound() {
   return (
