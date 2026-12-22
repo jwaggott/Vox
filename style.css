@@ -1705,3 +1705,48 @@ button:not(:disabled):active {
     flex-direction: column;
   }
 }
+
+/* Approved playful dashboard: compact navigation and clear learning cards. */
+@media (min-width: 901px) {
+  #app { display: block; }
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 18px 40px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    flex-direction: row;
+    align-items: center;
+    gap: 36px;
+  }
+  .sidebar nav { display: flex; margin: 0; gap: 8px; }
+  .sidebar nav button { border-radius: 24px; }
+  .course-switch {
+    margin-left: auto;
+    border: 0;
+    padding: 0;
+    grid-template-columns: auto 110px auto 110px;
+    align-items: center;
+  }
+  .course-switch label { margin: 0; }
+  .local-note { display: none; }
+  .workspace { max-width: 1280px; }
+  .welcome-panel { min-height: 290px; border-radius: 24px; }
+  .learn-grid { grid-template-columns: minmax(0, 1fr) 280px; }
+  .unit { margin-bottom: 28px; }
+}
+:root { --green: #164c2f; --ink: #12392a; --soft: #e8f0d7; --coral: #f18a57; --line: #e0dbc9; }
+body { background: #fbf7ed; }
+.welcome-panel { background: #e8f0d7; border: 1px solid #d9e4c3; }
+.welcome-panel h1 { letter-spacing: -1.4px; }
+.lesson { border-radius: 16px; background: #fffdf6; }
+.lesson.complete { background: #f0f4e5; }
+.lesson:not(:disabled):hover { border-color: #65954a; transform: translateY(-2px); }
+.lesson, .game-card, .primary { transition: transform 160ms ease, border-color 160ms ease; }
+.card, .game-card { border-radius: 20px; }
+.primary { border-radius: 12px; }
+.primary:hover { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .lesson, .game-card, .primary { transition: none; transform: none !important; }
+}
