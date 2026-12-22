@@ -1818,3 +1818,12 @@ body { background: #fbf7ed; }
 }
 .dashboard .welcome-panel { background-size: auto 100%; background-position: right center; }
 @media (max-width: 700px) { .dashboard .welcome-panel { background-position: right center; } }
+@media (min-width: 901px) {
+ .workspace > header { min-height: 56px; padding: 10px 28px; }
+ main#main { padding: 28px 36px; }
+ .dashboard-title { font-size: 46px; margin-bottom: 24px; }
+ .dashboard-top { grid-template-columns: minmax(0, 1fr) 220px; }
+ .dashboard .welcome-panel { min-height: 280px; }
+ .dashboard .welcome-panel h2 { font-size: 40px; }
+ .practice-card strong { font-size: 28px; }
+}
