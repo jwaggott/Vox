@@ -293,9 +293,9 @@ export function questions(lesson, from, to) {
 
 // Chapter presentation is separate from stable lesson IDs and saved unit indices.
 export const chapters = [
-  { title: "First conversations", goal: "Greet people, introduce yourself and ask for help.", units: [0, 1, 6, 7] },
-  { title: "Everyday life", goal: "Talk about food, familiar places and daily routines.", units: [2, 4, 8] },
-  { title: "Travel and plans", goal: "Navigate, arrange activities and explain your intentions.", units: [3, 5, 9] },
-  { title: "Stories and opinions", goal: "Describe past events, give reasons and compare ideas.", units: [10, 11] },
-  { title: "Possibilities and nuance", goal: "Practise advice, hypothetical choices and uncertainty.", units: [12] },
+  { title: "People and first words", goal: "Greet people and talk about the people around you.", units: [0, 1] },
+  { title: "Food and getting around", goal: "Name food, order a drink and find your way.", units: [2, 3] },
+  { title: "Your world", goal: "Talk about everyday life, time and introductions.", units: [4, 5, 6] },
+  { title: "Keep a conversation going", goal: "Ask for help, describe routines and arrange plans.", units: [7, 8, 9] },
+  { title: "Stories, opinions and possibilities", goal: "Describe past events, give reasons and explore hypothetical choices.", units: [10, 11, 12] },
 ];
