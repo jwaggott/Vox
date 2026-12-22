@@ -12,9 +12,20 @@ test("Postgres migration enforces per-account reads, authenticated writes and at
     );
     await db.exec(
       await readFile(
-        "supabase/migrations/202701010001_vox_progress.sql",
+        "supabase/migrations/20261222203942_vox_private_account_progress.sql",
         "utf8",
       ),
+    );
+    const functions = await db.query(
+      "select n.nspname,p.proname,p.prosecdef from pg_proc p join pg_namespace n on n.oid=p.pronamespace where (n.nspname='public' and p.proname='vox_save_progress') or (n.nspname='vox_private' and p.proname='save_progress')",
+    );
+    assert.equal(
+      functions.rows.find((r) => r.nspname === "public").prosecdef,
+      false,
+    );
+    assert.equal(
+      functions.rows.find((r) => r.nspname === "vox_private").prosecdef,
+      true,
     );
     await db.exec("set role anon");
     await assert.rejects(

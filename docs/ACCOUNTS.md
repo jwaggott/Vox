@@ -2,10 +2,12 @@
 
 The app uses Supabase Auth for email/password accounts and a Supabase PostgreSQL table for private progress. No passwords or server credentials are handled by the Vox development server or stored in this repository. Guest learning works without a configured account service.
 
+The free Vox project has now been created in Jwaggott.org, and its migration has been applied and verified. See [activation status](ACTIVATION-STATUS.md) for what is complete and what remains intentionally inactive.
+
 ## Activation
 
 1. Connect the Supabase integration so the app owner can select or create the intended project. Choose a free project if available and do not approve paid resources unless intended.
-2. Apply `supabase/migrations/202701010001_vox_progress.sql` to that project. This creates only the Vox progress table, its read policy and its revision-checked write function.
+2. Apply `supabase/migrations/20261222203942_vox_private_account_progress.sql` to that project. This creates only the Vox progress table, its read policy and its revision-checked write function.
 3. Set `account-config.json` to the project's HTTPS URL and **publishable** key (`sb_publishable_…`). These values are public browser configuration. Never use a secret or service-role key. Keep configuration blank until this project and migration are ready.
 4. Set the Supabase Auth Site URL and redirect allowlist to the actual deployed Vox URL. Add the exact development/preview origin only when needed. Enable email confirmation and set the minimum password length to at least 10 characters.
 5. Configure working production email delivery for confirmation and password resets. Supabase's built-in development email service has recipient restrictions and limits; it is not a general production SMTP service. Verify delivery to a second person's email before declaring public sign-ups ready.
@@ -20,7 +22,7 @@ Do not describe accounts as live until these steps and live verification are com
 - Guest progress keeps its original `vox-progress-v1` key.
 - Signed-in browser caches use a separate key per account. A new account explicitly chooses whether to import guest progress; nothing uploads automatically from a shared guest browser.
 - Sign-out returns to the unchanged guest copy. It does not write one person's progress into the guest save or into another account.
-- Only the authenticated account can read its row. Anonymous users cannot read the table or call the save function. The function takes no user ID and uses the authenticated identity supplied by Supabase.
+- Only the authenticated account can read its row. Anonymous users cannot read the table or call the save function. The public function runs with the caller’s permissions and delegates to a helper in the non-exposed `vox_private` schema. The helper takes no user ID and checks the authenticated identity supplied by Supabase before any write.
 - Saves compare the server revision atomically. An old phone/computer gets a conflict instead of overwriting newer work. The local copy remains downloadable; the learner can explicitly load the cloud copy.
 - Offline account saves stay local and pending. Reconnection or Retry sync uploads them if the server revision still matches. A conflicting revision pauses synchronization for an explicit choice. There is no retry loop.
 - Account progress is personal learning data, not a trusted competitive score or leaderboard. The JSON payload is limited to 512 KiB.

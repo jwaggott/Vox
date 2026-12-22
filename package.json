@@ -11,11 +11,11 @@
     "prestart": "node scripts/vendor.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.121.0",
-    "esbuild": "^0.25.12"
+    "@supabase/supabase-js": "2.121.0",
+    "esbuild": "0.25.12"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.4"
+    "@electric-sql/pglite": "0.6.4"
   },
   "engines": {
     "node": ">=22"

@@ -63,6 +63,6 @@ The scripts use `/usr/bin/chromium`. `VOX_URL` overrides the default local URL. 
 
 ## Accounts and GitHub deployment
 
-Account sign-up, sign-in, email recovery and private cross-device progress are integrated using the locally bundled Supabase SDK. Configuration is deliberately blank until the owner connects the intended project, applies the database migration, and sets working email delivery and redirect URLs. See [account activation and verification](docs/ACCOUNTS.md). No live accounts or delivery are claimed by the simulated browser tests.
+Account sign-up, sign-in, email recovery and private cross-device progress are integrated using the locally bundled Supabase SDK. The free project and database migration are provisioned and verified. Runtime configuration is deliberately blank until email delivery, redirect URLs and a permanent app address are ready. See [account activation and verification](docs/ACCOUNTS.md). No live accounts or delivery are claimed by the simulated browser tests.
 
 Source and meaningful commits are connected to `jwaggott/Vox`. GitHub checks install dependencies, run syntax and unit/database tests, and build a static artifact. The Publish Vox workflow deploys once the repository owner enables GitHub Actions under Settings → Pages. It skips deployment cleanly while Pages is not enabled.

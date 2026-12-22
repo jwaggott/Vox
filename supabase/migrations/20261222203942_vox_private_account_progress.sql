@@ -8,13 +8,16 @@ create table if not exists public.vox_progress (
 alter table public.vox_progress enable row level security;
 revoke all on public.vox_progress from anon, authenticated;
 grant select on public.vox_progress to authenticated;
-drop policy if exists "Read own Vox progress" on public.vox_progress;
 create policy "Read own Vox progress" on public.vox_progress for select to authenticated
   using ((select auth.uid()) = user_id);
 
 -- The browser never supplies a user ID to this write function.
 -- Writes compare revisions atomically, so a stale phone cannot erase newer work.
-create or replace function public.vox_save_progress(progress_data jsonb, expected_revision bigint)
+create schema if not exists vox_private;
+revoke all on schema vox_private from public, anon;
+grant usage on schema vox_private to authenticated;
+
+create or replace function vox_private.save_progress(progress_data jsonb, expected_revision bigint)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   owner_id uuid := auth.uid();
@@ -48,6 +51,15 @@ begin
   end if;
   return jsonb_build_object('revision',saved_revision,'updated_at',saved_at);
 end;
+$$;
+revoke all on function vox_private.save_progress(jsonb,bigint) from public, anon;
+grant execute on function vox_private.save_progress(jsonb,bigint) to authenticated;
+
+-- Keep the Data API entry point unprivileged. The private helper owns writes
+-- and checks auth.uid(); neither function accepts a caller-supplied user ID.
+create or replace function public.vox_save_progress(progress_data jsonb, expected_revision bigint)
+returns jsonb language sql security invoker set search_path = '' as $$
+  select vox_private.save_progress(progress_data, expected_revision);
 $$;
 revoke all on function public.vox_save_progress(jsonb,bigint) from public, anon;
 grant execute on function public.vox_save_progress(jsonb,bigint) to authenticated;
