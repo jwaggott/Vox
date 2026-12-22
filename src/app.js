@@ -210,16 +210,16 @@ function shell(content) {
     )
     .join(
       "",
-    )}</select></div><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account">${stats()}${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
+    )}</select></div><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header class="session-header"><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account">${stats()}${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
 }
 function lessonCard(l, index) {
   const done = course(state).completed[l.id],
     open = unlocked(state, index);
-  return `<button class="lesson ${done ? "complete" : ""} ${open ? "" : "locked"}" data-lesson="${l.id}" ${!open ? "disabled" : ""}><span class="lesson-number" aria-hidden="true">${done ? "✓" : index + 1}</span><span><strong>${e(l.title)}</strong><small>${l.words.length === 3 ? "6 questions" : "Practice"} · ${done ? "Completed · play again" : open ? "Ready to start" : "Complete the previous lesson"}</small></span><span class="lesson-arrow" aria-hidden="true">${open ? "→" : "·"}</span></button>`;
+  return `<button class="lesson ${done ? "complete" : ""} ${open ? "" : "locked"}" data-lesson="${l.id}" ${!open ? "disabled" : ""}><span class="lesson-number" aria-hidden="true">${done ? "✓" : index + 1}</span><span><strong>${e(l.title)}</strong><small>${l.words.length === 3 ? "6 questions" : "Practice"} · ${done ? "Completed · play again" : open ? "Ready to start" : "Complete the previous lesson"}</small></span><span class="lesson-arrow" aria-hidden="true">${done ? "✓" : open ? "▶" : "◇"}</span></button>`;
 }
 function challenge() {
   const d = state.activity[dayKey()] || { correct: 0, bonus: false };
-  return `<section class="challenge card"><div class="card-heading"><h2>Today’s challenge</h2><span class="reward">+20 XP</span></div><p>Get five answers right in any lesson or game.</p><progress class="daily-meter" max="5" value="${Math.min(5, d.correct)}" aria-label="Daily answers"></progress><div class="challenge-steps" aria-label="${Math.min(5, d.correct)} of 5 correct answers">${Array.from({ length: 5 }, (_, i) => `<span class="${d.correct > i ? "filled" : ""}">${d.correct > i ? "✓" : i + 1}</span>`).join("")}</div><p class="small">${d.bonus ? "Complete! Your bonus has been added." : Math.min(5, d.correct) + " of 5 · A new challenge each day"}</p></section>`;
+  return `<section class="challenge card"><h2>Today</h2><p class="daily-count"><strong>${Math.min(5, d.correct)} of 5</strong> answers</p><progress class="daily-meter" max="5" value="${Math.min(5, d.correct)}" aria-label="Daily answers"></progress><div class="daily-streak">${icon("fire")} <strong>${streak(state).current} day streak</strong></div><span class="sr-only">Five correct answers earn 20 XP once a day.</span></section>`;
 }
 function home() {
   const next = nextLesson(state) || lessons[0];
