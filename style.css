@@ -1874,3 +1874,17 @@ body { background: #fbf7ed; }
  .practice-card strong { font-size: 23px; }
  .practice-card small { font-size: 15px; }
 }
+@media (min-width: 701px) and (max-width: 1000px) {
+ .dashboard-top, .practice-cards, .active-lessons { grid-template-columns: 1fr; }
+ .dashboard .welcome-panel > div:first-child { max-width: 65%; }
+ .dashboard .challenge { min-width: 0; }
+}
+.lesson-arrow { font-variant-emoji: text; }
+.sound-toggle { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fffdf5; color: var(--ink); font-size: 12px; }
+.header-account { gap: 8px; }
+@media (min-width: 901px) { .sidebar { padding-right: 205px; } .course-switch { grid-template-columns: auto 95px auto 95px; gap: 6px; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.dashboard, .intro-card, .answer-feedback { animation: arrive 220ms ease-out; }
+.practice-card { transition: transform 160ms ease, border-color 160ms ease; }
+.practice-card:hover { transform: translateY(-3px); border-color: #79a353; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

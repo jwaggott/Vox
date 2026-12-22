@@ -173,6 +173,24 @@ const icon = (name) =>
   ({ fire: "♨", xp: "✦", check: "✓", lock: "·", play: "▸", arrow: "↗" })[
     name
   ] || "";
+let soundEnabled = false;
+let soundContext;
+function feedbackSound(correct) {
+  if (!soundEnabled) return;
+  try {
+    soundContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    soundContext.resume();
+    const oscillator = soundContext.createOscillator();
+    const gain = soundContext.createGain();
+    oscillator.connect(gain); gain.connect(soundContext.destination);
+    const now = soundContext.currentTime;
+    oscillator.frequency.setValueAtTime(correct ? 523 : 220, now);
+    oscillator.frequency.setValueAtTime(correct ? 659 : 196, now + 0.1);
+    gain.gain.setValueAtTime(0.045, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    oscillator.start(now); oscillator.stop(now + 0.26);
+  } catch { /* Learning remains usable when audio is unavailable. */ }
+}
 function parrot(size = 180) {
   return `<svg class="parrot" width="${size}" height="${size}" viewBox="0 0 220 220" role="img" aria-label="Vox the parrot"><ellipse cx="109" cy="202" rx="65" ry="7" fill="#203e3520"/><path d="M92 151l-20 49 32-18 17 16 8-57" fill="#357c70"/><path d="M79 51c-6-15 0-26 7-31l12 22c3-20 12-28 22-28l-1 28c27 5 43 29 39 58l-6 42c-5 31-28 46-55 39-30-7-43-31-37-62l6-41q3-17 13-27" fill="#4e9e39"/><path d="M117 65c-8-17 6-34 25-27 20 7 27 25 23 46l-27 9" fill="#f5e6c6"/><path d="M154 55c35-2 45 19 31 42l-28-20z" fill="#f48760"/><path d="M158 78l24 18q-8 14-24 10" fill="#de634b"/><circle cx="141" cy="57" r="5" fill="#203e35"/><circle cx="143" cy="55" r="1.5" fill="white"/><path d="M63 101c34-20 66 9 54 43-9 21-29 27-47 15-13-12-16-32-7-58" fill="#287336"/><path d="M71 121q7 22 24 21M77 112q10 18 25 19" fill="none" stroke="#165b30" stroke-width="4" stroke-linecap="round"/><path d="M96 179v10m25-9v9m-31 2h14m12 0h15" stroke="#203e35" stroke-width="5" stroke-linecap="round"/></svg>`;
 }
@@ -180,19 +198,27 @@ function stats() {
   const d = state.activity[dayKey()] || { correct: 0 };
   return `<div class="stats"><span title="Complete a lesson or game round on consecutive days"><b>${icon("fire")} ${streak(state).current}</b> day streak</span><span><b>${icon("xp")} ${totalXP(state)}</b> XP</span><span class="today-stat"><b>${Math.min(5, d.correct)}/5</b> today</span></div>`;
 }
+function navigationIcon(id) {
+  const paths = {
+    learn: '<path d="M12 5C8 2 3 4 3 4v15s5-2 9 1c4-3 9-1 9-1V4s-5-2-9 1Z"/><path d="M12 5v15"/>',
+    games: '<path d="M7 7h10c4 0 6 12 3 12l-4-3H8l-4 3C1 19 3 7 7 7Z"/><path d="M7 10v5m-2-2h4m7-2h.01m2 3h.01"/>',
+    progress: '<path d="M5 20V12m7 8V4m7 16V8"/>',
+  };
+  return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[id]}</svg>`;
+}
 function shell(content) {
   return `<aside class="sidebar"><a class="brand" href="#learn" aria-label="Vox home"><img src="favicon.svg" width="38" height="38" alt="">vox<span class="brand-dot">.</span></a><nav aria-label="Main navigation">${[
-    ["learn", "Learn", "▤"],
-    ["games", "Play", "◇"],
-    ["progress", "Progress", "◷"],
+    ["learn", "Learn", "▱"],
+    ["games", "Play", "▷"],
+    ["progress", "Progress", "▥"],
   ]
     .map(
       ([id, label, symbol]) =>
-        `<button data-nav="${id}" ${view === id ? 'aria-current="page"' : ""}><span aria-hidden="true">${symbol}</span>${label}</button>`,
+        `<button data-nav="${id}" ${view === id ? 'aria-current="page"' : ""}><span aria-hidden="true">${navigationIcon(id)}</span>${label}</button>`,
     )
     .join(
       "",
-    )}</nav><div class="course-switch"><label for="from">I speak</label><select id="from">${Object.entries(
+    )}</nav><div class="course-switch"><label for="from">From</label><select id="from">${Object.entries(
     languages,
   )
     .map(
@@ -201,7 +227,7 @@ function shell(content) {
     )
     .join(
       "",
-    )}</select><label for="to">I’m learning</label><select id="to">${Object.entries(
+    )}</select><label for="to">Learning</label><select id="to">${Object.entries(
     languages,
   )
     .map(
@@ -210,7 +236,7 @@ function shell(content) {
     )
     .join(
       "",
-    )}</select></div><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header class="session-header"><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account">${stats()}${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
+    )}</select></div><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header class="session-header"><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account"><button class="sound-toggle" data-action="toggle-sound" aria-pressed="${soundEnabled}">Sound ${soundEnabled ? "on" : "off"}</button>${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
 }
 function lessonCard(l, index) {
   const done = course(state).completed[l.id],
@@ -531,6 +557,7 @@ function checkQuiz(form) {
     s.correct++;
     addCorrect(state);
   }
+  feedbackSound(ok);
   s.answer = q.type === "type" ? answer : "";
   s.feedback = {
     ok,
@@ -540,7 +567,7 @@ function checkQuiz(form) {
       q.type === "type" &&
       String(answer).toLowerCase() !== w[lang].toLowerCase()
         ? "The standard expression is shown above. Accents and punctuation are forgiving in this starter course."
-        : usageNote(w),
+        : (!ok && q.type === "type" ? "Spelling correction: “" + w[lang] + "”. " : "") + usageNote(w),
   };
   if (s.mode === "quickfire") s.answered++;
   save();
@@ -612,6 +639,7 @@ document.addEventListener("change", (event) => {
 document.addEventListener("click", (event) => {
   const b = event.target.closest("button,a.brand");
   if (!b || b.disabled) return;
+  if (b.dataset.action === "toggle-sound") { soundEnabled = !soundEnabled; feedbackSound(true); render(false); return; }
   if (b.matches("a.brand")) {
     event.preventDefault();
     view = "learn";
