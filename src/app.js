@@ -11,6 +11,7 @@ import {
   shuffle,
   choices,
   questions,
+  usageNote,
 } from "./course.js";
 import {
   STORAGE_KEY,
@@ -233,7 +234,7 @@ function home() {
     )
     .join(
       "",
-    )}</section><aside class="side-cards">${challenge()}<section class="card game-teaser"><div class="mini-tiles" aria-hidden="true"><span>${e(units[0].words[0][state.from])}</span><span>${e(units[0].words[0][state.to])}</span></div><h2>Make it a game</h2><p>Match a pair, build a sentence, or race the clock.</p><button class="secondary" data-nav="games">Pick a game →</button></section><details class="course-note"><summary>About this course</summary><p>An introductory collection of 36 words and expressions, with 12 sentence examples. It is a starting point, not a complete fluency course. Examples include masculine forms and a polite French register. Audio uses available browser voices.</p></details></aside></div>`;
+    )}</section><aside class="side-cards">${challenge()}<section class="card game-teaser"><div class="mini-tiles" aria-hidden="true"><span>${e(units[0].words[0][state.from])}</span><span>${e(units[0].words[0][state.to])}</span></div><h2>Make it a game</h2><p>Match a pair, build a sentence, or race the clock.</p><button class="secondary" data-nav="games">Pick a game →</button></section><details class="course-note"><summary>About this course</summary><p>An introductory collection of 42 words and expressions, with 12 sentence examples. It is a starting point, not a complete fluency course. Examples include masculine forms and a polite French register. Audio uses available browser voices.</p></details></aside></div>`;
 }
 function games() {
   return `<div class="page-heading"><h1>A different way to practise.</h1><p>Games use words from your current unit and earlier lessons.</p></div><div class="game-grid">${[
@@ -548,7 +549,7 @@ function checkQuiz(form) {
       q.type === "type" &&
       String(answer).toLowerCase() !== w[lang].toLowerCase()
         ? "The standard expression is shown above. Accents and punctuation are forgiving in this starter course."
-        : "",
+        : usageNote(w),
   };
   if (s.mode === "quickfire") s.answered++;
   save();

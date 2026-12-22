@@ -84,6 +84,36 @@ const groups = [
     ],
   ],
 ];
+// Append new units so existing lesson IDs and saved progress keep their meaning.
+groups.push([
+  "introductions",
+  "Introduce yourself",
+  "Ask someone’s name, introduce yourself and respond politely.",
+  [
+    ["ask-name", "What is your name?", "¿Cómo te llamas?", "Comment tu t’appelles ?"],
+    ["my-name", "My name is Alex", "Me llamo Alex", "Je m’appelle Alex"],
+    ["nice-meeting", "Nice to meet you", "Mucho gusto", "Enchanté"],
+    ["how-are-you", "How are you?", "¿Cómo estás?", "Comment ça va ?"],
+    ["doing-well", "I’m well, thank you", "Estoy bien, gracias", "Je vais bien, merci"],
+    ["and-you", "And you?", "¿Y tú?", "Et toi ?"],
+  ],
+]);
+
+const usageNotes = {
+  hello: "Bonjour is a daytime greeting. Hola works throughout the day. English hello is neutral; hi is more casual.",
+  thanks: "Use this after someone helps you or offers you something. Thank you and thanks have the same basic meaning.",
+  please: "S’il vous plaît is polite or plural French. S’il te plaît is for one person you address informally.",
+  "ask-name": "This asks for the other person’s name. Cómo te llamas and comment tu t’appelles use an informal form for one person.",
+  "my-name": "Use this to give your own name. Replace Alex with your name. Spanish me llamo and French je m’appelle mean ‘I’m called’.",
+  "nice-meeting": "Say this after introductions. French enchanté is the masculine written form; enchantée is the feminine form. They sound alike.",
+  "how-are-you": "Use this to ask how someone is doing. Spanish estás comes from estar, used here for someone’s current condition.",
+  "doing-well": "This answers ‘How are you?’ French uses je vais bien, literally ‘I go well’. Spanish estoy bien describes how you feel.",
+  "and-you": "Ask this after answering a question to invite the other person to answer too. Tú and toi are informal singular forms.",
+};
+export function usageNote(word) {
+  return usageNotes[word.id] || "";
+}
+
 export const units = groups.map(([id, title, description, rows], unit) => ({
   id,
   title,
@@ -98,6 +128,7 @@ const lessonNames = [
   ["Find your way", "Hotels and transport"],
   ["Home and school", "Work and play"],
   ["Today and tomorrow", "Morning to evening"],
+  ["Names and introductions", "Ask how someone is"],
 ];
 export const lessons = units.flatMap((u, unit) =>
   [0, 1].map((part) => ({
@@ -214,6 +245,9 @@ export function normalize(text) {
 export function answers(word, lang) {
   const value = word[lang];
   const variants = [value];
+  if (word.id === "nice-meeting" && lang === "fr") variants.push("enchantée");
+  if (word.id === "ask-name" && lang === "en") variants.push("what’s your name", "what is your name");
+  if (word.id === "doing-well" && lang === "en") variants.push("I am well, thank you", "I’m fine, thank you");
   if (lang === "en") {
     if (word.id === "hello") variants.push("hi");
     if (word.id === "thanks") variants.push("thanks");
