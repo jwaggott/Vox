@@ -1750,3 +1750,36 @@ body { background: #fbf7ed; }
 @media (prefers-reduced-motion: reduce) {
   .lesson, .game-card, .primary { transition: none; transform: none !important; }
 }
+.dashboard-title { font-size: clamp(28px, 4vw, 44px); letter-spacing: -1.5px; margin: 0 0 28px; }
+.dashboard-top { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 24px; }
+.dashboard .welcome-panel { margin: 0; padding: 30px; min-height: 280px; }
+.dashboard .welcome-panel h2 { font-size: clamp(26px, 3vw, 38px); line-height: 1.12; margin: 14px 0; }
+.dashboard .welcome-panel > div:first-child { max-width: 65%; position: relative; z-index: 1; }
+.dashboard .mascot-scene { flex-shrink: 0; }
+.dashboard .challenge { margin: 0; padding: 24px; }
+.active-lessons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 22px 0 32px; }
+.active-lessons .lesson { margin: 0; min-height: 98px; border: 2px solid var(--line); }
+.active-lessons .lesson:not(:disabled) { border-color: #83a75a; background: #eef4dd; }
+.practice-section h2 { font-size: 26px; margin: 0 0 18px; }
+.practice-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.practice-card { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 28px; min-height: 150px; text-align: left; background: #fffdf5; border: 1px solid var(--line); border-radius: 20px; color: var(--ink); }
+.practice-card strong { display: block; font-size: 24px; }
+.practice-card small { display: block; margin-top: 12px; line-height: 1.5; }
+.tile-art { color: #14523b; font-size: 20px; padding: 12px; border: 3px solid #f2aa58; border-radius: 12px; transform: rotate(-8deg); background: #fffefa; }
+.tile-art i { display: inline-block; background: #cce9ee; padding: 6px; border-radius: 6px; font-style: normal; }
+.full-course { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 22px; }
+.full-course > summary { cursor: pointer; font-weight: 700; font-size: 20px; }
+.full-course summary span { float: right; font-size: 14px; font-weight: 400; }
+.full-course .course-path { margin-top: 24px; }
+.word-preview article { flex-wrap: wrap; }
+.word-usage { flex-basis: 100%; font-size: 14px; line-height: 1.6; color: var(--muted); margin-bottom: 0; }
+@media (max-width: 700px) {
+ .dashboard-top { grid-template-columns: 1fr; gap: 16px; }
+ .dashboard .welcome-panel { min-height: 245px; padding: 22px; }
+ .dashboard .welcome-panel > div:first-child { max-width: 68%; }
+ .dashboard .mascot-scene { width: 90px; }
+ .dashboard .mascot-scene .parrot { width: 100px; }
+ .active-lessons, .practice-cards { grid-template-columns: 1fr; gap: 12px; }
+ .practice-card { min-height: 110px; padding: 20px; }
+ .dashboard .challenge { padding: 18px; }
+}
