@@ -9,7 +9,7 @@ A free, original language-learning prototype with a parrot companion. English, S
 - Sentence studio: three word-order puzzles with explanations.
 - Quickfire: a 45-second vocabulary round; three correct answers completes the round.
 - A daily five-answer challenge, XP, current and longest streaks, and seven-day activity.
-- Saved courses, interrupted rounds and progress stored in this browser. Course directions have separate lesson completion; daily activity is shared.
+- Guest progress stored in this browser, with optional managed accounts and cross-device sync once Supabase is connected. Course directions have separate lesson completion; daily activity is shared.
 - Optional pronunciation through the browser's available text-to-speech voices.
 - Responsive layouts, keyboard-accessible controls and reduced-motion support.
 
@@ -17,9 +17,10 @@ No paid dependencies, hearts, ads, external lesson API or account requirement. I
 
 ## Run
 
-Requires Node 20 or later. No dependency installation is needed.
+Requires Node 22 or later (CI uses Node 24). Install the locked dependencies first.
 
 ```sh
+npm ci
 npm start
 ```
 
@@ -31,17 +32,17 @@ npm test
 npm run build
 ```
 
-`dist/` is a standalone static website that can be hosted under a subdirectory. The build contains only the app files. It makes no backend requests. The server is for local development, not an authenticated production service.
+`dist/` is a standalone static website that can be hosted under a subdirectory. The build contains only the app files. Guest learning needs no backend. When configured, accounts use Supabase Auth and its row-protected progress API. The server is for local development, not an authenticated production service.
 
 ## Progress rules
 
 A lesson needs five correct answers out of six to open the next lesson. Passing a new lesson earns 20 XP plus 10 for a perfect round; replay earns 5 XP. Word pairs and sentence rounds earn 10 XP. Quickfire earns 2 XP per correct answer, up to 20, if at least three are correct. Getting five answers right awards a separate 20 XP daily bonus once per local date. Correct answers remain useful toward the daily challenge even if a lesson is not passed.
 
-Streaks count completed lessons or game rounds on consecutive local calendar dates. Yesterday's streak is retained until today ends. A timed round reopened after its deadline counts on its original completion day, not the date of a later visit. There are no streak penalties or purchases. Progress is local, can be edited locally, and is not suitable for a competitive leaderboard. Validated backups let you move progress between browsers; account synchronization is not implemented. If storage fails the app shows a warning. A second tab changing the save blocks stale writes and asks for a reload.
+Streaks count completed lessons or game rounds on consecutive local calendar dates. Yesterday's streak is retained until today ends. A timed round reopened after its deadline counts on its original completion day, not the date of a later visit. There are no streak penalties or purchases. Progress is local, can be edited locally, and is not suitable for a competitive leaderboard. Validated backups let you move progress between browsers; optional account synchronization is implemented but requires a configured Supabase project and deployed app URL. If storage fails the app shows a warning. A second tab changing the save blocks stale writes and asks for a reload.
 
 ## Next development
 
-Review lesson wording with native speakers, expand grammar and conversational units, add accessible listening exercises, and support account synchronization. No integration into other projects is part of this initial build.
+Review lesson wording with native speakers, expand grammar and conversational units, add accessible listening exercises, and complete live account activation. No integration into other projects is part of this initial build.
 
 ## Attribution
 
@@ -55,6 +56,13 @@ With the local server running, install Python Playwright and Chromium, then run:
 python tests/browser.py
 python tests/edge_browser.py
 python tests/quickfire_date.py
+python tests/accounts_browser.py
 ```
 
 The scripts use `/usr/bin/chromium`. `VOX_URL` overrides the default local URL. Tests exercise every learning direction, lesson mastery, wrong-answer feedback, interrupted lessons, all game modes, Quickfire deadline persistence, daily bonus deduplication, local streaks, backup transfer and rejection, stale-tab protection, keyboard input, storage failure, and layouts from 320 to 1440 pixels.
+
+## Accounts and GitHub deployment
+
+Account sign-up, sign-in, email recovery and private cross-device progress are integrated using the locally bundled Supabase SDK. Configuration is deliberately blank until the owner connects the intended project, applies the database migration, and sets working email delivery and redirect URLs. See [account activation and verification](docs/ACCOUNTS.md). No live accounts or delivery are claimed by the simulated browser tests.
+
+Source and meaningful commits are connected to `jwaggott/Vox`. GitHub checks install dependencies, run syntax and unit/database tests, and build a static artifact. The Publish Vox workflow deploys once the repository owner enables GitHub Actions under Settings → Pages. It skips deployment cleanly while Pages is not enabled.

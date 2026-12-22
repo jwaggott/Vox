@@ -1622,3 +1622,86 @@ button:not(:disabled):active {
   gap: 12px;
   flex-wrap: wrap;
 }
+.header-account {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.account-button {
+  white-space: nowrap;
+  font-size: 12px;
+  min-height: 40px;
+  padding: 9px 12px;
+  box-shadow: none;
+}
+.account-button small {
+  font-size: 10px;
+  font-weight: 400;
+}
+.account-panel {
+  max-width: 560px;
+}
+.account-panel input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid #cdd8c3;
+  border-radius: 8px;
+  background: #fffefa;
+  font: inherit;
+  color: var(--ink);
+  margin: 8px 0 20px;
+}
+.account-panel label {
+  font-size: 13px;
+}
+.account-links,
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 18px;
+}
+.account-import,
+.account-conflict {
+  border: 1px solid var(--line);
+  padding: 20px;
+  border-radius: 10px;
+  margin: 20px 0;
+}
+.account-import button,
+.account-conflict button {
+  margin: 4px;
+}
+.account-panel #account-message {
+  min-height: 22px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .header-account {
+    gap: 12px;
+  }
+  .account-button small {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .workspace > header {
+    flex-wrap: wrap;
+  }
+  .header-account {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .account-button {
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+  .account-panel input {
+    font-size: 16px;
+  }
+  .account-actions {
+    flex-direction: column;
+  }
+}

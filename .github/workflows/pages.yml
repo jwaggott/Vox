@@ -1,0 +1,55 @@
+name: Publish Vox
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: vox-pages
+  cancel-in-progress: false
+jobs:
+  configuration:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - name: Check whether the owner has enabled Pages
+        id: pages
+        uses: actions/github-script@v7
+        with:
+          script: |
+            try {
+              const {data} = await github.rest.repos.getPages({...context.repo});
+              core.setOutput('enabled', data.build_type === 'workflow' ? 'true' : 'false');
+              if (data.build_type !== 'workflow') core.notice('Choose GitHub Actions in Settings > Pages to enable deployment.');
+            } catch (error) {
+              if (![403,404].includes(error.status)) throw error;
+              core.setOutput('enabled','false');
+              core.notice('The repository owner must enable GitHub Actions under Settings > Pages once. Source checks and builds remain available.');
+            }
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: [configuration, build]
+    if: needs.configuration.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

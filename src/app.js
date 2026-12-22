@@ -1,3 +1,4 @@
+import { AccountController } from "./account-controller.js";
 import {
   languages,
   units,
@@ -109,10 +110,39 @@ if (state.session && !validSession(state.session)) {
     "An unfinished round could not be restored. Your completed lessons are still here.";
 }
 if (state.session) view = "round";
+const account = new AccountController({
+  getState: () => state,
+  applyState: (data, persist) => {
+    const key = account.key;
+    let prior = null;
+    try {
+      prior = JSON.parse(localStorage.getItem(key));
+    } catch {}
+    state = restore(data);
+    if (state.session && !validSession(state.session)) state.session = null;
+    blocked = false;
+    notice = "";
+    preview = null;
+    if (persist) {
+      state.revision = (prior?.revision || 0) + 1;
+      try {
+        localStorage.setItem(key, JSON.stringify(state));
+      } catch {
+        notice =
+          "This browser could not keep a local copy of your account progress.";
+      }
+    }
+  },
+  setView: (next) => {
+    view = next;
+  },
+  render: (focus) => render(focus),
+  persist: () => save(),
+});
 function save() {
-  if (blocked) return false;
+  if (blocked || account.locked) return false;
   try {
-    const prior = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const prior = JSON.parse(localStorage.getItem(account.key));
     if ((prior?.revision || 0) !== (state.revision || 0)) {
       blocked = true;
       notice =
@@ -120,8 +150,9 @@ function save() {
       return false;
     }
     const next = { ...state, revision: (state.revision || 0) + 1 };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(account.key, JSON.stringify(next));
     state.revision = next.revision;
+    account.changed(next);
     return true;
   } catch {
     notice =
@@ -130,7 +161,7 @@ function save() {
   }
 }
 window.addEventListener("storage", (event) => {
-  if (event.key === STORAGE_KEY) {
+  if (event.key === account.key) {
     blocked = true;
     notice =
       "Progress changed in another tab. Reload to continue with the latest save.";
@@ -178,7 +209,7 @@ function shell(content) {
     )
     .join(
       "",
-    )}</select></div><p class="local-note">Free to learn. No hearts, no paywalls.<br>Progress stays in this browser.</p></aside><div class="workspace"><header><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span>${stats()}</header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
+    )}</select></div><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account">${stats()}${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
 }
 function lessonCard(l, index) {
   const done = course(state).completed[l.id],
@@ -441,17 +472,23 @@ function render(focus = true) {
   clearInterval(timer);
   timer = null;
   const content =
-    view === "learn"
-      ? home()
-      : view === "games"
-        ? games()
-        : view === "progress"
-          ? progress()
-          : view === "intro" && preview
-            ? intro()
-            : round();
+    view === "account"
+      ? account.page()
+      : view === "learn"
+        ? home()
+        : view === "games"
+          ? games()
+          : view === "progress"
+            ? progress()
+            : view === "intro" && preview
+              ? intro()
+              : round();
   $("app").innerHTML = shell(content);
-  if (blocked)
+  if (blocked || account.locked)
+    document
+      .querySelectorAll("aside select")
+      .forEach((n) => (n.disabled = true));
+  if ((blocked || account.locked) && view !== "account")
     document
       .querySelectorAll("main button,main input,aside select")
       .forEach((n) => (n.disabled = true));
@@ -546,11 +583,11 @@ function nextQuestion() {
 document.addEventListener("submit", (event) => {
   if (event.target.id === "answer-form") {
     event.preventDefault();
-    if (!blocked) checkQuiz(event.target);
+    if (!blocked && !account.locked) checkQuiz(event.target);
   }
 });
 document.addEventListener("change", (event) => {
-  if (blocked) return;
+  if (blocked || account.locked) return;
   if (["from", "to"].includes(event.target.id)) {
     const id = event.target.id,
       value = event.target.value;
@@ -614,7 +651,7 @@ document.addEventListener("click", (event) => {
     location.reload();
     return;
   }
-  if (blocked) return;
+  if (blocked || account.locked) return;
   if (b.dataset.lesson) {
     startLesson(b.dataset.lesson);
     return;
@@ -744,7 +781,7 @@ document.addEventListener("change", async (event) => {
     if (clean.session && !validSession(clean.session)) clean.session = null;
     if (
       !confirm(
-        "Restore this backup? It will replace the progress saved in this browser.",
+        "Restore this backup? It will replace your current progress. If signed in, this replacement will sync to your account.",
       )
     )
       return;
@@ -760,3 +797,31 @@ document.addEventListener("change", async (event) => {
   }
 });
 render(false);
+document.addEventListener("submit", (event) => {
+  if (event.target.id === "account-form") {
+    event.preventDefault();
+    void account.submit(event.target);
+  }
+});
+document.addEventListener("click", (event) => {
+  const b = event.target.closest("button");
+  if (!b || b.disabled) return;
+  if (b.dataset.authMode) {
+    account.setMode(b.dataset.authMode);
+    return;
+  }
+  if (
+    [
+      "sign-out",
+      "send-password-reset",
+      "import-guest",
+      "fresh-account",
+      "retry-sync",
+      "reload-cloud",
+      "download-local",
+      "use-cloud",
+    ].includes(b.dataset.action)
+  )
+    void account.action(b.dataset.action);
+});
+void account.init();

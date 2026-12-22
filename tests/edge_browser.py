@@ -1,4 +1,5 @@
 """Failure, backup and keyboard flows. Requires the same server as browser.py."""
+from browser_helpers import wait_for_js
 from playwright.sync_api import sync_playwright
 import json,os
 BASE=os.environ.get('VOX_URL','http://localhost:4180/')
@@ -42,7 +43,7 @@ with sync_playwright() as p:
  other=b.new_page(viewport={'width':320,'height':844});other.on('dialog',lambda d:d.accept());other.goto(BASE)
  other.locator('[data-nav="progress"]').first.click();other.get_by_text('Progress and sound settings',exact=True).click()
  other.locator('#progress-file').set_input_files(backup)
- other.wait_for_function("JSON.parse(localStorage.getItem('vox-progress-v1'))?.activity && Object.keys(JSON.parse(localStorage.getItem('vox-progress-v1')).activity).length>0")
+ wait_for_js(other,"JSON.parse(localStorage.getItem('vox-progress-v1'))?.activity && Object.keys(JSON.parse(localStorage.getItem('vox-progress-v1')).activity).length>0")
  restored=other.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1'))")
  assert restored['courses']==payload['courses'];assert restored['activity']==payload['activity']
  other.reload();other.locator('.pair-board').wait_for()
