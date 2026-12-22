@@ -596,6 +596,28 @@ function nextQuestion() {
   save();
   render();
 }
+document.addEventListener("keydown", (event) => {
+  if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || blocked || account.locked || view !== "round") return;
+  const session = state.session;
+  if (!session || session.result || !["lesson", "quickfire"].includes(session.mode)) return;
+  const target = event.target;
+  const editing = target instanceof Element && target.closest("input, textarea, select, [contenteditable]");
+  if (/^[1-4]$/.test(event.key) && !editing && !session.feedback) {
+    const option = document.querySelectorAll("#answer-form [data-option]")[Number(event.key) - 1];
+    if (option && !option.disabled) { event.preventDefault(); option.click(); }
+    return;
+  }
+  if (event.key !== "Enter" || event.shiftKey) return;
+  if (editing && target.id !== "typed-answer") return;
+  const continueButton = document.querySelector('[data-action="next-question"]');
+  if (session.feedback && continueButton) {
+    event.preventDefault(); continueButton.click(); return;
+  }
+  const form = document.getElementById("answer-form");
+  if (form && (target === document.body || target.id === "main" || form.contains(target))) {
+    event.preventDefault(); form.requestSubmit();
+  }
+});
 document.addEventListener("submit", (event) => {
   if (event.target.id === "answer-form") {
     event.preventDefault();
