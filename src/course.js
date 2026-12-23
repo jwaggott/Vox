@@ -1,3 +1,4 @@
+import { notes, situations } from "./language-notes.js";
 import { expandedGroups, expandedLessonNames } from "./expanded-course.js";
 export const languages = {
   en: { name: "English", native: "English", locale: "en-GB", mark: "EN" },
@@ -111,9 +112,16 @@ const usageNotes = {
   "doing-well": "This answers ‘How are you?’ French uses je vais bien, literally ‘I go well’. Spanish estoy bien describes how you feel.",
   "and-you": "Ask this after answering a question to invite the other person to answer too. Tú and toi are informal singular forms.",
 };
-export function usageNote(word) {
-  return usageNotes[word.id] || "";
+export function usageNote(word, language = "en") {
+  if (word.id === "please") return {
+    es: "Por favor makes a request polite: un café, por favor. It stays the same regardless of who you address.",
+    fr: "S’il vous plaît is polite or plural. S’il te plaît addresses one person informally.",
+    en: "Please makes a request polite: a coffee, please. It can also appear before a request: please help me.",
+  }[language] || "";
+  return notes[language]?.[word.unit] || "";
 }
+export function lessonNote(unit, language) { return notes[language]?.[unit] || ""; }
+
 
 groups.push(...expandedGroups);
 export const units = groups.map(([id, title, description, rows], unit) => ({
@@ -285,9 +293,10 @@ export function questions(lesson, from, to) {
     ...lesson.words.map((w) => ({
       word: w.id,
       type: "choice",
+      context: situations[w.id] || "",
       options: choices(w, to).map((v) => v.id),
     })),
-    ...shuffle(lesson.words).map((w) => ({ word: w.id, type: "type" })),
+    ...shuffle(lesson.words).map((w) => ({ word: w.id, type: "type", produce: true })),
   ];
 }
 

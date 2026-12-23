@@ -1958,3 +1958,11 @@ body { background: #faf7ef; color: var(--ink); }
 .teaching-note { text-align: left; background: #e2f0e9; padding: 20px 24px; border-radius: 18px; margin: 24px 0; }
 .teaching-note h2 { font-size: 18px; margin: 0 0 10px; }
 .teaching-note p { line-height: 1.7; margin: 0; }
+.verb-page { text-align: left; }
+.verb-tables { display: grid; gap: 12px; margin: 24px 0; }
+.verb-tables details { padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.verb-tables summary { cursor: pointer; font-weight: 700; }
+.verb-tables table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+.verb-tables th, .verb-tables td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); }
+#verb-form { display: grid; gap: 12px; margin: 24px 0; }
+@media (min-width: 901px) { .sidebar { gap: 18px; } .sidebar nav { gap: 0; } .sidebar nav button { gap: 7px; padding: 12px; } }

@@ -1,8 +1,9 @@
+import { verbCourses, verbAnswerMatches } from "./verbs.js";
 import { AccountController } from "./account-controller.js";
 import {
   languages,
   chapters,
-  teachingNotes,
+  lessonNote,
   units,
   words,
   lessons,
@@ -200,6 +201,7 @@ function navigationIcon(id) {
   const paths = {
     learn: '<path d="M12 5C8 2 3 4 3 4v15s5-2 9 1c4-3 9-1 9-1V4s-5-2-9 1Z"/><path d="M12 5v15"/>',
     games: '<path d="M7 7h10c4 0 6 12 3 12l-4-3H8l-4 3C1 19 3 7 7 7Z"/><path d="M7 10v5m-2-2h4m7-2h.01m2 3h.01"/>',
+    verbs: '<path d="M4 5h16M8 5v14m8-14v14M4 19h16"/>',
     progress: '<path d="M5 20V12m7 8V4m7 16V8"/>',
   };
   return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[id]}</svg>`;
@@ -208,6 +210,7 @@ function shell(content) {
   return `<aside class="sidebar"><a class="brand" href="#learn" aria-label="Vox home"><img src="assets/echo.png" width="38" height="38" alt="">vox<span class="brand-dot">.</span></a><nav aria-label="Main navigation">${[
     ["learn", "Learn", "▱"],
     ["games", "Play", "▷"],
+    ["verbs", "Verbs", ""],
     ["progress", "Progress", "▥"],
   ]
     .map(
@@ -251,6 +254,32 @@ function home() {
   const current = units[next.unit];
   return `<section class="dashboard"><h1 class="dashboard-title">Ready for a conversation?</h1><div class="dashboard-top"><section class="welcome-panel"><div><p class="section-kicker">${languages[state.to].name} · Unit ${next.unit + 1}</p><h2>${e(current.title)}</h2><p>${e(current.description)}</p>${state.session ? '<button class="primary" data-action="resume">Resume your round →</button>' : `<button class="primary" data-lesson="${next.id}">Start lesson →</button>`}</div><div class="mascot-scene">${mascot()}<span class="hello-bubble" lang="${state.to}">${e(units[0].words[0][state.to])}!</span></div></section>${challenge()}</div><section class="journey" aria-label="Language learning path">${chapters.map((unit, index) => `<section class="journey-unit ${unit.units.includes(next.unit) ? 'journey-current' : ''}"><div class="journey-heading"><span>Chapter ${index + 1}</span><h2>${e(unit.title)}</h2><p>${e(unit.goal)}</p></div><div class="journey-stops">${lessons.filter(l => unit.units.includes(l.unit)).map(l => lessonCard(l, lessons.indexOf(l))).join('')}</div></section>`).join('')}</section><section class="practice-section"><h2>Practise your way</h2><div class="practice-cards"><button data-game="pairs" class="practice-card"><span><strong>Word pairs</strong><small>Match words with their meaning.</small></span><span class="tile-art" aria-hidden="true">hola <i>hello</i></span></button><button data-game="sentence" class="practice-card"><span><strong>Sentence studio</strong><small>Put useful phrases together.</small></span><span class="tile-art" aria-hidden="true">Me <i>llamo</i> Alex</span></button></div></section><details class="course-note"><summary>About this course</summary><p>An expanding collection of ${words.length} words and expressions. Past-tense examples include masculine forms. Course completion measures this material, rather than a certified proficiency level. Audio uses available browser voices.</p></details></section>`;
 }
+let verbRound = null;
+function verbsPage() {
+  const data = verbCourses[state.to];
+  if (verbRound?.language !== state.to) verbRound = null;
+  const question = verbRound?.items[verbRound.index];
+  return `<section class="intro-card verb-page"><h1>${data.title}</h1><p>${data.lesson}</p>${!verbRound ? `<div class="verb-tables">${data.verbs.map(([verb, meaning, forms]) => `<details><summary>${verb} · ${meaning}</summary><table><thead><tr><th>Subject</th><th>Verb form</th></tr></thead><tbody>${forms.map((form, i) => `<tr><td>${data.subjects[i]}</td><td lang="${state.to}">${form} ${speakButton(form, state.to)}</td></tr>`).join('')}</tbody></table></details>`).join('')}</div><button class="primary" data-verb-action="start">Practise conjugations</button>` : !question ? `<h2>${verbRound.correct} of ${verbRound.items.length} correct</h2><p>Review the forms you missed, then try a fresh round.</p><button class="primary" data-verb-action="review">Back to the lesson</button>` : `<p>Question ${verbRound.index + 1} of ${verbRound.items.length}</p><h2>${question.subject} · ${question.verb}</h2><p>Type only the conjugated verb. Include the correct accents.</p><form id="verb-form"><label for="verb-answer">Verb form</label><input id="verb-answer" name="verb-answer" autocomplete="off" spellcheck="false" required ${verbRound.feedback ? 'disabled' : ''}><button class="primary" ${verbRound.feedback ? 'disabled' : ''}>Check answer</button></form>${verbRound.feedback ? `<div role="status"><h3>${verbRound.feedback.ok ? 'Correct' : 'Keep practising'}</h3><p>${question.subject} → <strong lang="${state.to}">${question.answer}</strong></p><button class="primary" data-verb-action="next">Continue</button></div>` : ''}`}</section>`;
+}
+document.addEventListener('click', event => {
+ const button = event.target.closest('[data-verb-action]');
+ if (!button || blocked || account.locked) return;
+ if (button.dataset.verbAction === 'start') {
+  const data = verbCourses[state.to];
+  const items = shuffle(data.verbs.flatMap(([verb, , forms]) => forms.map((answer, i) => ({verb, answer, subject: data.subjects[i]})))).slice(0, 10);
+  verbRound = { language: state.to, items, index: 0, correct: 0, feedback: null };
+ } else if (button.dataset.verbAction === 'review') verbRound = null;
+ else { verbRound.index++; verbRound.feedback = null; }
+ render(false);
+});
+document.addEventListener('submit', event => {
+ if (event.target.id !== 'verb-form') return;
+ event.preventDefault();
+ if (blocked || account.locked || !verbRound || verbRound.feedback) return;
+ const ok = verbAnswerMatches(new FormData(event.target).get('verb-answer') || document.getElementById('verb-answer').value, verbRound.items[verbRound.index].answer);
+ if (ok) verbRound.correct++;
+ verbRound.feedback = {ok}; feedbackSound(ok); render(false);
+});
 function games() {
   return `<div class="page-heading"><h1>A different way to practise.</h1><p>Games use words from your current unit and earlier lessons.</p></div><div class="game-grid">${[
     [
@@ -308,7 +337,7 @@ function startLesson(id) {
 }
 function intro() {
   const l = preview;
-  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><section class="teaching-note"><h2>How it works</h2><p>${e(teachingNotes[l.unit])}</p></section><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}${usageNote(w) ? `<p class="word-usage">${e(usageNote(w))}</p>` : ""}</article>`).join("")}</div><p class="small">You can replay lessons as often as you like.</p><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
+  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><section class="teaching-note"><h2>How it works</h2><p>${e(lessonNote(l.unit, state.to))}</p></section><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}${usageNote(w, state.to) ? `<p class="word-usage">${e(usageNote(w, state.to))}</p>` : ""}</article>`).join("")}</div><p class="small">You can replay lessons as often as you like.</p><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
 }
 function replaceRound() {
   return (
@@ -413,9 +442,9 @@ function quiz(s) {
   if (!q) return "";
   const w = words.find((v) => v.id === q.word),
     typed = q.type === "type";
-  return `${roundHeader(s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, s.mode === "lesson" ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${typed ? "Recall the meaning" : "Choose the translation"}</span><h1>${typed ? "What does this mean?" : "How do you say this?"}</h1><div class="question-word"><span lang="${typed ? s.to : s.from}">${e(w[typed ? s.to : s.from])}</span>${speakButton(w[typed ? s.to : s.from], typed ? s.to : s.from)}</div><p class="answer-direction">Answer in ${languages[typed ? s.from : s.to].name}.</p><form id="answer-form">${
+  return `${roundHeader(s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, s.mode === "lesson" ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${typed ? "Recall the meaning" : "Choose the translation"}</span><h1>${q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1><div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div><p class="answer-direction">Answer in ${languages[typed && !q.produce ? s.from : s.to].name}.</p><form id="answer-form">${
     typed
-      ? `<label class="sr-only" for="typed-answer">Your translation in ${languages[s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type the meaning…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}">`
+      ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type the meaning…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}">`
       : `<div class="answer-options">${q.options
           .map((id, i) => {
             const opt = words.find((w) => w.id === id);
@@ -494,6 +523,8 @@ function render(focus = true) {
         ? home()
         : view === "games"
           ? games()
+          : view === "verbs"
+            ? verbsPage()
           : view === "progress"
             ? progress()
             : view === "intro" && preview
@@ -549,7 +580,7 @@ function checkQuiz(form) {
   const answer =
     q.type === "type" ? new FormData(form).get("answer")?.trim() : s.selected;
   if (!answer) return;
-  const lang = q.type === "type" ? s.from : s.to,
+  const lang = q.type === "type" && !q.produce ? s.from : s.to,
     ok = q.type === "type" ? isCorrect(answer, w, lang) : answer === w.id;
   if (ok) {
     s.correct++;
@@ -565,7 +596,7 @@ function checkQuiz(form) {
       q.type === "type" &&
       String(answer).toLowerCase() !== w[lang].toLowerCase()
         ? "The standard expression is shown above. Accents and punctuation are forgiving in this starter course."
-        : (!ok && q.type === "type" ? "Suggested correction: “" + w[lang] + "”. " : "") + usageNote(w),
+        : (!ok && q.type === "type" ? "Suggested correction: “" + w[lang] + "”. " : "") + usageNote(w, state.to),
   };
   if (s.mode === "quickfire") s.answered++;
   save();
@@ -767,7 +798,7 @@ document.addEventListener("click", (event) => {
       s.feedback = {
         ok,
         text: sentence[s.to] + " = " + sentence[s.from],
-        note: sentence.note,
+        note: lessonNote(sentence.unit, s.to),
       };
       save();
       render(false);

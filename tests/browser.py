@@ -15,7 +15,7 @@ with sync_playwright() as p:
  def next_correct():
   s=state()['session'];q=s['questions'][s['index']] if s['mode']=='lesson' else {'word':s['word'],'type':'choice'}
   if q['type']=='choice':page.locator('[data-option="'+q['word']+'"]').click()
-  else:page.locator('#typed-answer').fill(dictionary[q['word']][s['from']])
+  else:page.locator('#typed-answer').fill(dictionary[q['word']][s['to'] if q.get('produce') else s['from']])
   page.locator('#answer-form button[type="submit"], #answer-form .check-answer').click()
   assert page.locator('.answer-feedback.correct').is_visible()
   click_action('next-question')
