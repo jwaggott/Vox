@@ -255,11 +255,28 @@ function home() {
   return `<section class="dashboard"><h1 class="dashboard-title">Ready for a conversation?</h1><div class="dashboard-top"><section class="welcome-panel"><div><p class="section-kicker">${languages[state.to].name} · Unit ${next.unit + 1}</p><h2>${e(current.title)}</h2><p>${e(current.description)}</p>${state.session ? '<button class="primary" data-action="resume">Resume your round →</button>' : `<button class="primary" data-lesson="${next.id}">Start lesson →</button>`}</div><div class="mascot-scene">${mascot()}<span class="hello-bubble" lang="${state.to}">${e(units[0].words[0][state.to])}!</span></div></section>${challenge()}</div><section class="journey" aria-label="Language learning path">${chapters.map((unit, index) => `<section class="journey-unit ${unit.units.includes(next.unit) ? 'journey-current' : ''}"><div class="journey-heading"><span>Chapter ${index + 1}</span><h2>${e(unit.title)}</h2><p>${e(unit.goal)}</p></div><div class="journey-stops">${lessons.filter(l => unit.units.includes(l.unit)).map(l => lessonCard(l, lessons.indexOf(l))).join('')}</div></section>`).join('')}</section><section class="practice-section"><h2>Practise your way</h2><div class="practice-cards"><button data-game="pairs" class="practice-card"><span><strong>Word pairs</strong><small>Match words with their meaning.</small></span><span class="tile-art" aria-hidden="true">hola <i>hello</i></span></button><button data-game="sentence" class="practice-card"><span><strong>Sentence studio</strong><small>Put useful phrases together.</small></span><span class="tile-art" aria-hidden="true">Me <i>llamo</i> Alex</span></button></div></section><details class="course-note"><summary>About this course</summary><p>An expanding collection of ${words.length} words and expressions. Past-tense examples include masculine forms. Course completion measures this material, rather than a certified proficiency level. Audio uses available browser voices.</p></details></section>`;
 }
 let verbRound = null;
+let verbStorageKey = "";
+let verbSaveWarning = "";
+function saveVerbRound() {
+ try { localStorage.setItem(verbStorageKey, JSON.stringify(verbRound)); verbSaveWarning = ""; }
+ catch { verbSaveWarning = "Practice could not be saved. Keep this tab open to finish the round."; }
+}
+function restoreVerbRound(data) {
+ const key = account.key + "-verbs-" + state.from + "-" + state.to;
+ if (verbStorageKey === key) return;
+ verbStorageKey = key; verbRound = null;
+ try {
+  const saved = JSON.parse(localStorage.getItem(key) || "null");
+  const validItems = saved?.items?.every(item => data.verbs.some(([verb, , forms]) => verb === item.verb && forms.some((answer, index) => answer === item.answer && data.subjects[index] === item.subject)));
+  if (saved?.language === state.to && saved.items.length === 10 && validItems && Number.isInteger(saved.index) && saved.index >= 0 && saved.index <= 10 && Number.isInteger(saved.correct) && saved.correct >= 0 && saved.correct <= saved.index + (saved.feedback ? 1 : 0) && (!saved.feedback || typeof saved.feedback.ok === "boolean")) verbRound = saved;
+ } catch { verbRound = null; }
+}
 function verbsPage() {
   const data = verbCourses[state.to];
+  restoreVerbRound(data);
   if (verbRound?.language !== state.to) verbRound = null;
   const question = verbRound?.items[verbRound.index];
-  return `<section class="intro-card verb-page"><h1>${data.title}</h1><p>${data.lesson}</p>${!verbRound ? `<div class="verb-tables">${data.verbs.map(([verb, meaning, forms]) => `<details><summary>${verb} · ${meaning}</summary><table><thead><tr><th>Subject</th><th>Verb form</th></tr></thead><tbody>${forms.map((form, i) => `<tr><td>${data.subjects[i]}</td><td lang="${state.to}">${form} ${speakButton(form, state.to)}</td></tr>`).join('')}</tbody></table></details>`).join('')}</div><button class="primary" data-verb-action="start">Practise conjugations</button>` : !question ? `<h2>${verbRound.correct} of ${verbRound.items.length} correct</h2><p>Review the forms you missed, then try a fresh round.</p><button class="primary" data-verb-action="review">Back to the lesson</button>` : `<p>Question ${verbRound.index + 1} of ${verbRound.items.length}</p><h2>${question.subject} · ${question.verb}</h2><p>Type only the conjugated verb. Include the correct accents.</p><form id="verb-form"><label for="verb-answer">Verb form</label><input id="verb-answer" name="verb-answer" autocomplete="off" spellcheck="false" required ${verbRound.feedback ? 'disabled' : ''}><button class="primary" ${verbRound.feedback ? 'disabled' : ''}>Check answer</button></form>${verbRound.feedback ? `<div role="status"><h3>${verbRound.feedback.ok ? 'Correct' : 'Keep practising'}</h3><p>${question.subject} → <strong lang="${state.to}">${question.answer}</strong></p><button class="primary" data-verb-action="next">Continue</button></div>` : ''}`}</section>`;
+  return `<section class="intro-card verb-page"><h1>${data.title}</h1>${verbSaveWarning ? `<p role="status">${verbSaveWarning}</p>` : ""}<p>${data.lesson}</p>${!verbRound ? `<div class="verb-tables">${data.verbs.map(([verb, meaning, forms]) => `<details><summary>${verb} · ${meaning}</summary><table><thead><tr><th>Subject</th><th>Verb form</th></tr></thead><tbody>${forms.map((form, i) => `<tr><td>${data.subjects[i]}</td><td lang="${state.to}">${form} ${speakButton(form, state.to)}</td></tr>`).join('')}</tbody></table></details>`).join('')}</div><button class="primary" data-verb-action="start">Practise conjugations</button>` : !question ? `<h2>${verbRound.correct} of ${verbRound.items.length} correct</h2><p>Review the forms you missed, then try a fresh round.</p><button class="primary" data-verb-action="review">Back to the lesson</button>` : `<p>Question ${verbRound.index + 1} of ${verbRound.items.length}</p><h2>${question.subject} · ${question.verb}</h2><p>Type only the conjugated verb. Include the correct accents.</p><form id="verb-form"><label for="verb-answer">Verb form</label><input id="verb-answer" name="verb-answer" autocomplete="off" spellcheck="false" required ${verbRound.feedback ? 'disabled' : ''}><button class="primary" ${verbRound.feedback ? 'disabled' : ''}>Check answer</button></form>${verbRound.feedback ? `<div role="status"><h3>${verbRound.feedback.ok ? 'Correct' : 'Keep practising'}</h3><p>${question.subject} → <strong lang="${state.to}">${question.answer}</strong></p><button class="primary" data-verb-action="next">Continue</button></div>` : ''}`}</section>`;
 }
 document.addEventListener('click', event => {
  const button = event.target.closest('[data-verb-action]');
@@ -270,6 +287,7 @@ document.addEventListener('click', event => {
   verbRound = { language: state.to, items, index: 0, correct: 0, feedback: null };
  } else if (button.dataset.verbAction === 'review') verbRound = null;
  else { verbRound.index++; verbRound.feedback = null; }
+ saveVerbRound();
  render(false);
 });
 document.addEventListener('submit', event => {
@@ -278,7 +296,7 @@ document.addEventListener('submit', event => {
  if (blocked || account.locked || !verbRound || verbRound.feedback) return;
  const ok = verbAnswerMatches(new FormData(event.target).get('verb-answer') || document.getElementById('verb-answer').value, verbRound.items[verbRound.index].answer);
  if (ok) verbRound.correct++;
- verbRound.feedback = {ok}; feedbackSound(ok); render(false);
+ verbRound.feedback = {ok}; saveVerbRound(); feedbackSound(ok); render(false);
 });
 function games() {
   return `<div class="page-heading"><h1>A different way to practise.</h1><p>Games use words from your current unit and earlier lessons.</p></div><div class="game-grid">${[
