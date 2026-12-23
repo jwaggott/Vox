@@ -1966,3 +1966,9 @@ body { background: #faf7ef; color: var(--ink); }
 .verb-tables th, .verb-tables td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); }
 #verb-form { display: grid; gap: 12px; margin: 24px 0; }
 @media (min-width: 901px) { .sidebar { gap: 18px; } .sidebar nav { gap: 0; } .sidebar nav button { gap: 7px; padding: 12px; } }
+@media (max-width: 700px) {
+ .sidebar { flex-wrap: wrap; }
+ .sidebar nav { width: 100%; justify-content: space-between; order: 2; }
+ .sidebar nav button { flex: 1; justify-content: center; }
+ .language-picker { margin: 0 0 0 auto; }
+}
