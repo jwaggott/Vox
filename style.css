@@ -1972,3 +1972,9 @@ body { background: #faf7ef; color: var(--ink); }
  .sidebar nav button { flex: 1; justify-content: center; }
  .language-picker { margin: 0 0 0 auto; }
 }
+@media (max-width: 700px) {
+ .sidebar { display: flex; flex-direction: row; gap: 8px; }
+ .sidebar .language-picker { width: auto; min-width: 0; }
+ .sidebar .language-picker > summary { padding: 8px; }
+ .sidebar .language-picker .course-switch { right: 0; left: auto; width: 240px; }
+}
