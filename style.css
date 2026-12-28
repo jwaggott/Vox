@@ -1985,3 +1985,7 @@ body { background: #faf7ef; color: var(--ink); }
 .assessment-scores { display: flex; gap: 24px; flex-wrap: wrap; }
 .assessment-scores dd { margin: 6px 0; font-size: 24px; font-weight: 750; }
 .assessment-feedback li { margin: 12px 0; }
+.review-invitation { display: flex; justify-content: space-between; gap: 18px; align-items: center; margin: 24px 0; padding: 22px; border: 1px solid #d5e2d7; border-radius: 18px; background: #fff9e9; }
+.review-invitation h2 { margin: 0 0 8px; font-size: 22px; }
+.review-invitation p { margin: 0; line-height: 1.5; }
+@media(max-width:600px) { .review-invitation { align-items: stretch; flex-direction: column; } }

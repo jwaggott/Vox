@@ -19,6 +19,8 @@ import {
 } from "./course.js";
 import {
   STORAGE_KEY,
+  recordAnswer,
+  reviewWords,
   freshState,
   restore,
   dayKey,
@@ -62,11 +64,11 @@ function validSession(s) {
   if (!s) return false;
   try {
     pairKey(s.from, s.to);
-    if (["lesson", "assessment"].includes(s.mode))
+    if (["lesson", "assessment", "review"].includes(s.mode))
       return (
-        (s.mode === "assessment" ? Number.isInteger(s.chapterIndex) && chapters[s.chapterIndex] : lessons.some((l) => l.id === s.lessonId)) &&
+        (s.mode === "review" ? true : s.mode === "assessment" ? Number.isInteger(s.chapterIndex) && chapters[s.chapterIndex] : lessons.some((l) => l.id === s.lessonId)) &&
         Array.isArray(s.questions) &&
-        s.questions.length === (s.mode === "assessment" ? 12 : 6) &&
+        (s.mode === "review" ? [2,4,6].includes(s.questions.length) : s.questions.length === (s.mode === "assessment" ? 12 : 6)) &&
         s.questions.every(
           (q) =>
             words.some((w) => w.id === q.word) &&
@@ -254,7 +256,8 @@ function home() {
   const next = nextLesson(state) || lessons[0];
   const done = Object.keys(course(state).completed).length;
   const current = units[next.unit];
-  return `<section class="dashboard"><h1 class="dashboard-title">Ready for a conversation?</h1><div class="dashboard-top"><section class="welcome-panel"><div><p class="section-kicker">${languages[state.to].name} · Unit ${next.unit + 1}</p><h2>${e(current.title)}</h2><p>${e(current.description)}</p>${state.session ? '<button class="primary" data-action="resume">Resume your round →</button>' : `<button class="primary" data-lesson="${next.id}">Start lesson →</button>`}</div><div class="mascot-scene">${mascot()}<span class="hello-bubble" lang="${state.to}">${e(units[0].words[0][state.to])}!</span></div></section>${challenge()}</div><section class="journey" aria-label="Language learning path">${chapters.map((unit, index) => `<section class="journey-unit ${unit.units.includes(next.unit) ? 'journey-current' : ''}"><div class="journey-heading"><span>Chapter ${index + 1}</span><h2>${e(unit.title)}</h2><p>${e(unit.goal)}</p></div><div class="journey-stops">${lessons.filter(l => unit.units.includes(l.unit)).map(l => lessonCard(l, lessons.indexOf(l))).join('')}</div><div class="chapter-check"><p>${course(state).assessments?.[index] ? 'Chapter check passed · '+course(state).assessments[index].best+'/12 best' : 'Check what you remember with 12 mixed questions. Pass with at least 10 correct.'}</p><button class="secondary" data-chapter-check="${index}" ${chapterReady(course(state).completed,index)?'':'disabled'}>${chapterReady(course(state).completed,index)?'Take chapter check':'Complete chapter lessons first'}</button></div></section>`).join('')}</section><section class="practice-section"><h2>Practise your way</h2><div class="practice-cards"><button data-game="pairs" class="practice-card"><span><strong>Word pairs</strong><small>Match words with their meaning.</small></span><span class="tile-art" aria-hidden="true">hola <i>hello</i></span></button><button data-game="sentence" class="practice-card"><span><strong>Sentence studio</strong><small>Put useful phrases together.</small></span><span class="tile-art" aria-hidden="true">Me <i>llamo</i> Alex</span></button></div></section><details class="course-note"><summary>About this course</summary><p>An expanding collection of ${words.length} words and expressions. Past-tense examples include masculine forms. Course completion measures this material, rather than a certified proficiency level. Audio uses available browser voices.</p></details></section>`;
+  const pendingReview = reviewWords(state);
+  return `<section class="dashboard"><h1 class="dashboard-title">Ready for a conversation?</h1><div class="dashboard-top"><section class="welcome-panel"><div><p class="section-kicker">${languages[state.to].name} · Unit ${next.unit + 1}</p><h2>${e(current.title)}</h2><p>${e(current.description)}</p>${state.session ? '<button class="primary" data-action="resume">Resume your round →</button>' : `<button class="primary" data-lesson="${next.id}">Start lesson →</button>`}</div><div class="mascot-scene">${mascot()}<span class="hello-bubble" lang="${state.to}">${e(units[0].words[0][state.to])}!</span></div></section>${challenge()}</div>${pendingReview.length ? `<section class="review-invitation"><div><h2>Make these words stick</h2><p>${pendingReview.length} expressions from earlier mistakes. Clear each one with a correct written answer.</p></div><button class="secondary" data-action="start-review">Review mistakes</button></section>` : ''}<section class="journey" aria-label="Language learning path">${chapters.map((unit, index) => `<section class="journey-unit ${unit.units.includes(next.unit) ? 'journey-current' : ''}"><div class="journey-heading"><span>Chapter ${index + 1}</span><h2>${e(unit.title)}</h2><p>${e(unit.goal)}</p></div><div class="journey-stops">${lessons.filter(l => unit.units.includes(l.unit)).map(l => lessonCard(l, lessons.indexOf(l))).join('')}</div><div class="chapter-check"><p>${course(state).assessments?.[index] ? 'Chapter check passed · '+course(state).assessments[index].best+'/12 best' : 'Check what you remember with 12 mixed questions. Pass with at least 10 correct.'}</p><button class="secondary" data-chapter-check="${index}" ${chapterReady(course(state).completed,index)?'':'disabled'}>${chapterReady(course(state).completed,index)?'Take chapter check':'Complete chapter lessons first'}</button></div></section>`).join('')}</section><section class="practice-section"><h2>Practise your way</h2><div class="practice-cards"><button data-game="pairs" class="practice-card"><span><strong>Word pairs</strong><small>Match words with their meaning.</small></span><span class="tile-art" aria-hidden="true">hola <i>hello</i></span></button><button data-game="sentence" class="practice-card"><span><strong>Sentence studio</strong><small>Put useful phrases together.</small></span><span class="tile-art" aria-hidden="true">Me <i>llamo</i> Alex</span></button></div></section><details class="course-note"><summary>About this course</summary><p>An expanding collection of ${words.length} words and expressions. Past-tense examples include masculine forms. Course completion measures this material, rather than a certified proficiency level. Audio uses available browser voices.</p></details></section>`;
 }
 let verbRound = null;
 let verbStorageKey = "";
@@ -463,13 +466,13 @@ function feedbackPanel(s) {
 }
 function quiz(s) {
   const q =
-    ["lesson", "assessment"].includes(s.mode)
+    ["lesson", "assessment", "review"].includes(s.mode)
       ? s.questions[s.index]
       : { word: s.word, type: "choice", options: s.options };
   if (!q) return "";
   const w = words.find((v) => v.id === q.word),
     typed = q.type === "type";
-  return `${roundHeader(s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, ["lesson", "assessment"].includes(s.mode) ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${typed ? "Recall the meaning" : "Choose the translation"}</span><h1>${q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1><div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div><p class="answer-direction">Answer in ${languages[typed && !q.produce ? s.from : s.to].name}.</p><form id="answer-form">${
+  return `${roundHeader(s.mode === "assessment" ? "Chapter check" : s.mode === "review" ? "Mistake review" : s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, ["lesson", "assessment", "review"].includes(s.mode) ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${typed ? "Recall the meaning" : "Choose the translation"}</span><h1>${q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1>${q.context ? "" : `<div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div>`}<p class="answer-direction">Answer in ${languages[typed && !q.produce ? s.from : s.to].name}.</p><form id="answer-form">${
     typed
       ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type the meaning…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}">`
       : `<div class="answer-options">${q.options
@@ -507,7 +510,7 @@ function completeRound() {
   const s = state.session;
   if (!s || s.result || blocked) return;
   const total =
-    ["lesson", "assessment"].includes(s.mode)
+    ["lesson", "assessment", "review"].includes(s.mode)
       ? s.questions.length
       : s.mode === "pairs"
         ? 5
@@ -532,7 +535,7 @@ function assessmentFeedback(s) {
 }
 function resultScreen(s) {
   const r = s.result;
-  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "assessment" ? " · Ten of twelve passes this chapter check." : s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}${assessmentFeedback(s)}<div class="result-actions"><button class="primary" data-action="finish-round">${["lesson", "assessment"].includes(s.mode) ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
+  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "assessment" ? " · Ten of twelve passes this chapter check." : s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}${assessmentFeedback(s)}<div class="result-actions"><button class="primary" data-action="finish-round">${["lesson", "assessment", "review"].includes(s.mode) ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
 }
 function round() {
   const s = state.session;
@@ -606,7 +609,7 @@ function checkQuiz(form) {
     return;
   }
   const q =
-      ["lesson", "assessment"].includes(s.mode)
+      ["lesson", "assessment", "review"].includes(s.mode)
         ? s.questions[s.index]
         : { word: s.word, type: "choice" },
     w = words.find((w) => w.id === q.word);
@@ -621,6 +624,7 @@ function checkQuiz(form) {
     addCorrect(state);
   }
   feedbackSound(ok);
+  recordAnswer(state, w.id, ok, {review:s.mode === "review",written:q.type === "type" && q.produce === true});
   if (s.mode === "assessment") {
     s.responses ||= {};
     s.responses[s.index] = ok;
@@ -649,7 +653,7 @@ function nextQuestion() {
   s.answer = "";
   s.selected = null;
   if (
-    (["lesson", "assessment"].includes(s.mode) && s.index === s.questions.length) ||
+    (["lesson", "assessment", "review"].includes(s.mode) && s.index === s.questions.length) ||
     (s.mode === "sentence" && s.index === 3)
   ) {
     completeRound();
@@ -674,7 +678,7 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || blocked || account.locked || view !== "round") return;
   const session = state.session;
-  if (!session || session.result || !["lesson", "assessment", "quickfire"].includes(session.mode)) return;
+  if (!session || session.result || !["lesson", "assessment", "review", "quickfire"].includes(session.mode)) return;
   const target = event.target;
   const editing = target instanceof Element && target.closest("input, textarea, select, [contenteditable]");
   if (/^[1-4]$/.test(event.key) && !editing && !session.feedback) {
@@ -830,6 +834,13 @@ document.addEventListener("click", (event) => {
     case "begin-lesson":
       beginLesson();
       break;
+    case "start-review": {
+      const pending = reviewWords(state).slice(0,3);
+      if (!pending.length || !replaceRound()) break;
+      const practice = {words:pending};
+      state.session = {mode:"review",from:state.from,to:state.to,questions:questions(practice,state.from,state.to),index:0,correct:0,feedback:null};
+      save(); view="round"; render(); break;
+    }
     case "next-question":
       nextQuestion();
       break;
@@ -858,11 +869,14 @@ document.addEventListener("click", (event) => {
       const mode = s.mode;
       state.session = null;
       save();
-      view = ["lesson", "assessment"].includes(mode) ? "learn" : "games";
+      view = ["lesson", "assessment", "review"].includes(mode) ? "learn" : "games";
       render();
       break;
     }
     case "replay":
+      if (s?.mode === "review") {
+        view="learn";state.session=null;save();render();break;
+      }
       if (s?.mode === "assessment") {
         state.session = {mode:"assessment",chapterIndex:s.chapterIndex,from:state.from,to:state.to,questions:assessmentQuestions(s.chapterIndex,state.to),index:0,correct:0,feedback:null};
         save(); view="round"; render(); break;

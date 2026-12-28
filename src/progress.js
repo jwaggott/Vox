@@ -1,4 +1,4 @@
-import { lessons, chapters, pairKey } from "./course.js";
+import { lessons, chapters, words, pairKey } from "./course.js";
 export const STORAGE_KEY = "vox-progress-v1";
 export function freshState() {
   return {
@@ -50,6 +50,20 @@ export function course(state) {
   const key = pairKey(state.from, state.to);
   return (state.courses[key] ??= { completed: {} });
 }
+export function recordAnswer(state, wordId, correct, { review = false, written = false } = {}) {
+  if (!words.some(word => word.id === wordId)) return;
+  const current = course(state);
+  current.review ??= {};
+  if (!correct) {
+    current.review[wordId] = { mistakes: Math.min(999, (current.review[wordId]?.mistakes || 0) + 1), lastMissed: dayKey() };
+  } else if (review && written) {
+    delete current.review[wordId];
+  }
+}
+export function reviewWords(state) {
+  const pending = course(state).review || {};
+  return words.filter(word => pending[word.id]).sort((a, b) => pending[b.id].mistakes - pending[a.id].mistakes);
+}
 export function unlocked(state, index) {
   return (
     index === 0 || Boolean(course(state).completed[lessons[index - 1]?.id])
@@ -95,7 +109,7 @@ export function finish(
 ) {
   const d = daily(state, key);
   let passed =
-    ["lesson", "assessment"].includes(mode)
+    ["lesson", "assessment", "review"].includes(mode)
       ? correct / total >= 0.8
       : correct >= (mode === "quickfire" ? 3 : 1);
   if (mode === "assessment" && (!Number.isInteger(chapterIndex) || !chapters[chapterIndex] || total !== 12 || !Number.isInteger(correct) || correct < 0 || correct > total)) passed = false;
@@ -114,7 +128,7 @@ export function finish(
     c.assessments ??= {};
     xp = c.assessments[chapterIndex] ? 0 : 20;
     c.assessments[chapterIndex] = {best:Math.max(c.assessments[chapterIndex]?.best || 0,correct),total:12};
-  } else if (mode !== "lesson" && mode !== "assessment" && passed)
+  } else if (mode !== "lesson" && mode !== "assessment" && mode !== "review" && passed)
     xp = mode === "quickfire" ? Math.min(20, correct * 2) : 10;
   if (passed) {
     d.sessions++;
@@ -162,7 +176,14 @@ export function restore(raw) {
       const item=value?.assessments?.[index];
       if(item?.total===12 && Number.isInteger(item.best) && item.best>=10 && item.best<=12)assessments[index]={best:item.best,total:12};
     });
-    clean.courses[key] = Object.keys(assessments).length ? {completed,assessments} : {completed};
+    const review = {};
+    for (const word of words) {
+      const item = value?.review?.[word.id];
+      if (item && Number.isInteger(item.mistakes) && item.mistakes > 0 && item.mistakes <= 999 && /^\d{4}-\d{2}-\d{2}$/.test(item.lastMissed)) review[word.id] = {mistakes:item.mistakes,lastMissed:item.lastMissed};
+    }
+    clean.courses[key] = {completed};
+    if (Object.keys(assessments).length) clean.courses[key].assessments = assessments;
+    if (Object.keys(review).length) clean.courses[key].review = review;
   }
   for (const [key, d] of Object.entries(raw.activity || {})) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !d) continue;
@@ -182,7 +203,7 @@ export function restore(raw) {
   const s = raw.session;
   if (
     s &&
-    ["lesson", "assessment", "pairs", "sentence", "quickfire"].includes(s.mode) &&
+    ["lesson", "assessment", "review", "pairs", "sentence", "quickfire"].includes(s.mode) &&
     s.from === clean.from &&
     s.to === clean.to &&
     Number.isInteger(s.index) &&
