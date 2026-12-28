@@ -26,7 +26,7 @@ with sync_playwright() as p:
     page.locator('.check-answer').click()
     page.locator('[data-action="next-question"]').click()
     assert '2 of 2' in page.locator('.round-result').inner_text()
-    assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('vox-progress-v1')).courses['en-es'].review).length")==0
+    assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('vox-progress-v1')).courses['en-es'].review || {}).length")==0
     page.locator('[data-action="finish-round"]').click()
     assert page.locator('[data-action="start-review"]').count()==0
     assert page.locator('.lesson').nth(1).is_disabled()

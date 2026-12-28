@@ -279,11 +279,12 @@ export function choices(word, lang, pool = words, random = Math.random) {
 export function questions(lesson, from, to) {
   pairKey(from, to);
   return [
-    ...lesson.words.map((w) => ({
+    ...lesson.words.map((w, index) => ({
       word: w.id,
       type: "choice",
-      context: situations[w.id] || "",
-      options: choices(w, to, words.filter(candidate => candidate.unit === w.unit)).map((v) => v.id),
+      listen: index === 1,
+      context: index === 1 ? "" : situations[w.id] || "",
+      options: choices(w, index === 1 ? from : to, words.filter(candidate => candidate.unit === w.unit)).map((v) => v.id),
     })),
     ...shuffle(lesson.words).map((w) => ({ word: w.id, type: "type", produce: true })),
   ];

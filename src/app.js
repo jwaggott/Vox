@@ -1,3 +1,5 @@
+import { validSession } from "./sessions.js";
+import { speakText } from "./speech.js";
 import { chapterReady, assessmentQuestions } from "./assessments.js";
 import { verbCourses, verbAnswerMatches } from "./verbs.js";
 import { AccountController } from "./account-controller.js";
@@ -60,57 +62,6 @@ try {
     "Progress is unavailable in this browser. You can still play, but keep this tab open.";
 }
 state.revision = Number.isSafeInteger(state.revision) ? state.revision : 0;
-function validSession(s) {
-  if (!s) return false;
-  try {
-    pairKey(s.from, s.to);
-    if (["lesson", "assessment", "review"].includes(s.mode))
-      return (
-        (s.mode === "review" ? true : s.mode === "assessment" ? Number.isInteger(s.chapterIndex) && chapters[s.chapterIndex] : lessons.some((l) => l.id === s.lessonId)) &&
-        Array.isArray(s.questions) &&
-        (s.mode === "review" ? [2,4,6].includes(s.questions.length) : s.questions.length === (s.mode === "assessment" ? 12 : 6)) &&
-        s.questions.every(
-          (q) =>
-            words.some((w) => w.id === q.word) &&
-            ["choice", "type"].includes(q.type) &&
-            (q.type !== "choice" ||
-              (Array.isArray(q.options) &&
-                q.options.includes(q.word) &&
-                q.options.every((id) => words.some((w) => w.id === id)))),
-        ) &&
-        s.index <= s.questions.length
-      );
-    if (s.mode === "pairs")
-      return (
-        Array.isArray(s.ids) &&
-        s.ids.length === 5 &&
-        s.ids.every((id) => words.some((w) => w.id === id)) &&
-        Array.isArray(s.right) &&
-        Array.isArray(s.matched) &&
-        s.right.length === 5 &&
-        s.right.every((id) => s.ids.includes(id)) &&
-        s.matched.every((id) => s.ids.includes(id))
-      );
-    if (s.mode === "sentence")
-      return (
-        Array.isArray(s.ids) &&
-        s.ids.length === 3 &&
-        s.ids.every((i) => sentences[i]) &&
-        Array.isArray(s.bank) &&
-        Array.isArray(s.picked) &&
-        s.index <= 3
-      );
-    if (s.mode === "quickfire")
-      return (
-        Number.isFinite(s.endAt) &&
-        words.some((w) => w.id === s.word) &&
-        Array.isArray(s.options) &&
-        s.options.includes(s.word) &&
-        s.options.every((id) => words.some((w) => w.id === id))
-      );
-  } catch {}
-  return false;
-}
 if (state.session && !validSession(state.session)) {
   state.session = null;
   notice =
@@ -241,7 +192,7 @@ function shell(content) {
     )
     .join(
       "",
-    )}</select></div></details><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header class="session-header"><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account"><button class="sound-toggle" data-action="toggle-sound" aria-pressed="${soundEnabled}">Sound ${soundEnabled ? "on" : "off"}</button>${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
+    )}</select></div></details><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace"><header class="session-header"><span class="course-label">${languages[state.from].name} <span aria-hidden="true">→</span> ${languages[state.to].name}</span><div class="header-account"><button class="sound-toggle" data-action="toggle-sound" title="Interface sound effects; pronunciation is controlled separately" aria-pressed="${soundEnabled}">Effects ${soundEnabled ? "on" : "off"}</button>${account.badge()}</div></header>${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
 }
 function lessonCard(l, index) {
   const done = course(state).completed[l.id],
@@ -355,7 +306,7 @@ function progress() {
     },
   ).join(
     "",
-  )}</div></section><section class="card"><h2>${languages[state.to].name} course</h2><p>${done} of ${lessons.length} lessons completed.</p><progress max="${lessons.length}" value="${done}" aria-label="Completed lessons">${done}</progress><p class="small">Complete a lesson with at least 80% correct to open the next one. Replaying a completed lesson earns 5 XP. Streaks count completed lessons or game rounds, not visits.</p><button class="secondary" data-nav="learn">Back to your path →</button></section>${challenge()}<details class="course-note"><summary>Progress and sound settings</summary><label class="check-setting"><input id="sound-setting" type="checkbox" ${state.sound ? "checked" : ""}>Enable pronunciation buttons</label><div class="backup-actions"><button class="secondary" data-action="backup">Download progress backup</button><button class="secondary" data-action="restore-progress">Restore backup</button></div><input id="progress-file" type="file" accept="application/json,.json" hidden><p id="restore-status" role="status">Backups move your progress between browsers. Account sync is not available yet.</p></details>`;
+  )}</div></section><section class="card"><h2>${languages[state.to].name} course</h2><p>${done} of ${lessons.length} lessons completed.</p><progress max="${lessons.length}" value="${done}" aria-label="Completed lessons">${done}</progress><p class="small">Complete a lesson with at least 80% correct to open the next one. Replaying a completed lesson earns 5 XP. Streaks count completed lessons or game rounds, not visits.</p><button class="secondary" data-nav="learn">Back to your path →</button></section>${challenge()}<details class="course-note"><summary>Progress and sound settings</summary><label class="check-setting"><input id="sound-setting" type="checkbox" ${state.sound ? "checked" : ""}>Enable pronunciation buttons</label><div class="backup-actions"><button class="secondary" data-action="backup">Download progress backup</button><button class="secondary" data-action="restore-progress">Restore backup</button></div><input id="progress-file" type="file" accept="application/json,.json" hidden><p id="restore-status" role="status">${account.user ? "Account progress can sync when online. Keep a backup for your own records." : "Guest progress stays in this browser. Backups let you move it to another device."}</p></details>`;
 }
 let preview = null;
 function startLesson(id) {
@@ -455,7 +406,7 @@ function startGame(mode) {
 }
 function speakButton(text, lang) {
   if (!state.sound || !("speechSynthesis" in window)) return "";
-  return `<button class="sound-button" data-speak="${e(text)}" data-lang="${lang}" aria-label="Hear ${e(text)} pronounced">◖))</button>`;
+  return `<button class="sound-button" data-speak="${e(text)}" data-lang="${lang}" aria-label="Hear ${e(text)} pronounced"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button>`;
 }
 function roundHeader(title, position, total) {
   return `<div class="round-top"><button class="back-button" data-nav="learn">← Save & leave</button><span>${e(title)}</span>${state.session.mode === "quickfire" ? '<span id="countdown" class="countdown" role="timer"></span>' : `<span>${Math.min(position + 1, total)} / ${total}</span>`}</div>${total ? `<progress max="${total}" value="${position}" aria-label="Round progress"></progress>` : ""}`;
@@ -471,14 +422,15 @@ function quiz(s) {
       : { word: s.word, type: "choice", options: s.options };
   if (!q) return "";
   const w = words.find((v) => v.id === q.word),
-    typed = q.type === "type";
-  return `${roundHeader(s.mode === "assessment" ? "Chapter check" : s.mode === "review" ? "Mistake review" : s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, ["lesson", "assessment", "review"].includes(s.mode) ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${typed ? "Recall the meaning" : "Choose the translation"}</span><h1>${q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1>${q.context ? "" : `<div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div>`}<p class="answer-direction">Answer in ${languages[typed && !q.produce ? s.from : s.to].name}.</p><form id="answer-form">${
+    typed = q.type === "type",
+    choiceLanguage = q.listen ? s.from : s.to;
+  return `${roundHeader(s.mode === "assessment" ? "Chapter check" : s.mode === "review" ? "Mistake review" : s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, ["lesson", "assessment", "review"].includes(s.mode) ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${q.listen ? "Listening practice" : typed ? "Written recall" : "Choose a response"}</span><h1>${q.listen ? "Listen and choose the meaning." : q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1>${q.listen ? `<div class="listening-prompt">${speakButton(w[s.to],s.to)}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(w[s.to])}</p></details></div>` : q.context ? "" : `<div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div>`}<p class="answer-direction">Answer in ${languages[q.listen ? s.from : typed && !q.produce ? s.from : s.to].name}.</p><form id="answer-form">${
     typed
       ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type the meaning…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}">`
       : `<div class="answer-options">${q.options
           .map((id, i) => {
             const opt = words.find((w) => w.id === id);
-            return `<button type="button" class="answer-option ${s.selected === id ? "selected" : ""} ${s.feedback && id === w.id ? "right-answer" : ""}" data-option="${id}" aria-pressed="${s.selected === id}" ${s.feedback ? "disabled" : ""}><span class="option-index">${i + 1}</span><span lang="${s.to}">${e(opt[s.to])}</span></button>`;
+            return `<button type="button" class="answer-option ${s.selected === id ? "selected" : ""} ${s.feedback && id === w.id ? "right-answer" : ""}" data-option="${id}" aria-pressed="${s.selected === id}" ${s.feedback ? "disabled" : ""}><span class="option-index">${i + 1}</span><span lang="${choiceLanguage}">${e(opt[choiceLanguage])}</span></button>`;
           })
           .join("")}</div>`
   }${!s.feedback ? `<button class="primary check-answer" ${!typed && !s.selected ? "disabled" : ""}>Check answer</button>` : ""}</form>${feedbackPanel(s)}</section>`;
@@ -692,6 +644,9 @@ document.addEventListener("keydown", (event) => {
   if (session.feedback && continueButton) {
     event.preventDefault(); continueButton.click(); return;
   }
+  if (target instanceof HTMLElement && target.dataset.option && session.selected !== target.dataset.option) {
+    event.preventDefault(); target.click(); return;
+  }
   const form = document.getElementById("answer-form");
   if (form && (target === document.body || target.id === "main" || form.contains(target))) {
     event.preventDefault(); form.requestSubmit();
@@ -756,19 +711,10 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (b.dataset.speak) {
-    if ("speechSynthesis" in window) {
-      speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(b.dataset.speak);
-      utterance.lang = languages[b.dataset.lang].locale;
-      utterance.rate = 0.85;
-      utterance.onerror = () => {
-        const status = $("audio-status");
-        if (status)
-          status.textContent =
-            "Pronunciation is unavailable on this device. You can continue without audio.";
-      };
-      speechSynthesis.speak(utterance);
-    }
+    speakText(b.dataset.speak, languages[b.dataset.lang].locale, () => {
+      const status = $("audio-status");
+      if (status) status.textContent = "Pronunciation is unavailable on this device. Use the transcript to continue.";
+    });
     return;
   }
   if (b.dataset.action === "reload") {

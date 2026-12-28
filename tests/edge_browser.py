@@ -25,7 +25,7 @@ with sync_playwright() as p:
  for i in range(6):
   s=state()['session'];q=s['questions'][s['index']]
   if q['type']=='choice':page.locator('[data-option="'+q['word']+'"]').press('Enter')
-  else:page.locator('#typed-answer').fill(dictionary[q['word']][s['from']])
+  else:page.locator('#typed-answer').fill(dictionary[q['word']][s['to'] if q.get('produce') else s['from']])
   page.locator('.check-answer').press('Enter')
   assert page.locator('.answer-feedback.correct').is_visible()
   page.locator('[data-action="next-question"]').press('Enter')

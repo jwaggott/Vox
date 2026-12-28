@@ -11,6 +11,9 @@ ALICE='11111111-1111-4111-8111-111111111111';BOB='22222222-2222-4222-8222-222222
 rows={};offline=set();calls=[]
 CHARLIE='33333333-3333-4333-8333-333333333333'
 users={'alice@example.test':ALICE,'bob@example.test':BOB,'charlie@example.test':CHARLIE}
+def select_language(page, value):
+ if not page.locator('#to').is_visible(): page.locator('.language-picker summary').click()
+ page.locator('#to').select_option(value)
 def user(email):return {'id':users[email],'email':email,'aud':'authenticated','role':'authenticated','created_at':'2027-01-01T00:00:00Z','app_metadata':{'provider':'email','providers':['email']},'user_metadata':{}}
 def route_api(route):
  req=route.request;url=req.url;headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-supabase-api-version','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS'}
@@ -66,7 +69,7 @@ with sync_playwright() as p:
  for i in range(6):
   s=snapshot(page,ALICE)['session'];q=s['questions'][s['index']]
   if q['type']=='choice':page.locator('[data-option="'+q['word']+'"]').click()
-  else:page.locator('#typed-answer').fill(dictionary[q['word']][s['from']])
+  else:page.locator('#typed-answer').fill(dictionary[q['word']][s['to'] if q.get('produce') else s['from']])
   page.locator('.check-answer').click();page.locator('[data-action="next-question"]').click()
  page.locator('[data-action="finish-round"]').click()
  wait_for_js(page,"document.querySelector('#sync-label')?.textContent.includes('Synced')")
@@ -80,17 +83,17 @@ with sync_playwright() as p:
  assert other.evaluate('(key)=>localStorage.getItem(key)',key(ALICE)) is None
  print('Separate devices resume A; account B has no access to A’s progress.',flush=True)
  # Phone writes first. The stale desktop may not erase it.
- phone.locator('#to').select_option('fr');wait_for_js(phone,"document.querySelector('#sync-label')?.textContent.includes('Synced')")
- new_revision=rows[ALICE]['revision'];page.locator('#to').select_option('fr')
+ select_language(phone,'fr');wait_for_js(phone,"document.querySelector('#sync-label')?.textContent.includes('Synced')")
+ new_revision=rows[ALICE]['revision'];select_language(page,'fr')
  page.locator('[data-action="use-cloud"]').wait_for();assert rows[ALICE]['revision']==new_revision
  assert page.evaluate('(key)=>JSON.parse(localStorage.getItem(key)).pending',key(ALICE)+'-sync')
  page.on('dialog',lambda d:d.accept());page.locator('[data-action="use-cloud"]').click()
  wait_for_js(page,"document.querySelector('#sync-label')?.textContent.includes('Synced')")
  print('Stale-device conflict preserves the local copy and offers cloud recovery.',flush=True)
  # Offline changes remain per-account and do not spam the service.
- offline.add(BOB);other.locator('#to').select_option('fr')
+ offline.add(BOB);select_language(other,'fr')
  wait_for_js(other,"document.querySelector('#sync-label')?.textContent.includes('Saved on this device')")
- count=len([c for c in calls if c[0]==BOB]);other.locator('#to').select_option('es');other.wait_for_timeout(150)
+ count=len([c for c in calls if c[0]==BOB]);select_language(other,'es');other.wait_for_timeout(150)
  assert len([c for c in calls if c[0]==BOB])==count
  assert other.evaluate('(key)=>JSON.parse(localStorage.getItem(key)).pending',key(BOB)+'-sync')
  other.reload();other.locator('[data-action="retry-sync"]').wait_for()

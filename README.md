@@ -7,6 +7,8 @@ A free, original language-learning prototype with Echo the gecko. English, Spani
 - A 26-lesson starter path per language direction, with word previews, translation choices and typed recall.
 - Chapter checks: 12 mixed recognition and written-recall questions after completing a chapter, with a 10/12 pass threshold, separate skill scores and missed-expression review.
 - Verb lessons: present-tense tables and saved practice rounds with targeted retries in English, Spanish and French.
+- Mistake review: expressions missed in lessons and games return for short practice, clearing after a correct written answer. Review does not unlock lessons or award round XP.
+- Listening practice: hear an expression, choose its meaning, or open the transcript when audio is unavailable.
 - Word pairs: five translation matches without a timer.
 - Sentence studio: three word-order puzzles with explanations.
 - Quickfire: a 45-second vocabulary round; three correct answers completes the round.
@@ -55,6 +57,7 @@ Created for John Waggott. Original code, mascot artwork and starter lesson colle
 With the local server running, install Python Playwright and Chromium, then run:
 
 ```sh
+python tests/review_browser.py
 python tests/assessments_browser.py
 python tests/browser.py
 python tests/edge_browser.py

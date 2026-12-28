@@ -53,11 +53,12 @@ export function course(state) {
 export function recordAnswer(state, wordId, correct, { review = false, written = false } = {}) {
   if (!words.some(word => word.id === wordId)) return;
   const current = course(state);
-  current.review ??= {};
   if (!correct) {
+    current.review ??= {};
     current.review[wordId] = { mistakes: Math.min(999, (current.review[wordId]?.mistakes || 0) + 1), lastMissed: dayKey() };
-  } else if (review && written) {
+  } else if (review && written && current.review) {
     delete current.review[wordId];
+    if (!Object.keys(current.review).length) delete current.review;
   }
 }
 export function reviewWords(state) {
