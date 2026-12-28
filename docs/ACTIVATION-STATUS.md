@@ -30,7 +30,7 @@ Remaining activation work:
 
 ## Queued work
 
-- [Permanent public URL](https://github.com/jwaggott/Vox/issues/1).
-- Visual redesign requires the owner's approval before application.
+- Permanent URL is published at https://jwaggott.github.io/Vox/.
+- The approved Echo design is published. Further visual changes follow owner review.
 - Strengthen and review the language content and curriculum before school use.
 - [Classroom mode](https://github.com/jwaggott/Vox/issues/2), after the core learning experience and layout are strong. Classroom competition requires server-validated learning events and fair scoring; current personal XP is not a trusted leaderboard score.

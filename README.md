@@ -1,10 +1,12 @@
 # Vox
 
-A free, original language-learning prototype with a parrot companion. English, Spanish and French work in all six learning directions.
+A free, original language-learning prototype with Echo the gecko. English, Spanish and French work in all six learning directions.
 
 ## Included
 
-- A 12-lesson starter path per language direction, with word previews, translation choices and typed recall.
+- A 26-lesson starter path per language direction, with word previews, translation choices and typed recall.
+- Chapter checks: 12 mixed recognition and written-recall questions after completing a chapter, with a 10/12 pass threshold, separate skill scores and missed-expression review.
+- Verb lessons: present-tense tables and saved practice rounds with targeted retries in English, Spanish and French.
 - Word pairs: five translation matches without a timer.
 - Sentence studio: three word-order puzzles with explanations.
 - Quickfire: a 45-second vocabulary round; three correct answers completes the round.
@@ -13,7 +15,7 @@ A free, original language-learning prototype with a parrot companion. English, S
 - Optional pronunciation through the browser's available text-to-speech voices.
 - Responsive layouts, keyboard-accessible controls and reduced-motion support.
 
-No paid dependencies, hearts, ads, external lesson API or account requirement. Instructions are currently in English. The curriculum contains 36 introductory word concepts and 12 sentence examples, not a complete course or a fluency assessment. It needs review by qualified teachers before expanding. Vocabulary examples include masculine forms and polite French expressions; regional alternatives are not exhaustive. Typed answers tolerate accents and punctuation and always show the standard expression.
+No paid dependencies, hearts, ads, external lesson API or account requirement. Instructions are currently in English. The curriculum contains 78 introductory words and expressions and 12 sentence examples, not a complete course or a fluency assessment. It needs review by qualified teachers before expanding. Vocabulary examples include masculine forms and polite French expressions; regional alternatives are not exhaustive. Typed answers tolerate accents and punctuation and always show the standard expression.
 
 ## Run
 
@@ -36,7 +38,7 @@ npm run build
 
 ## Progress rules
 
-A lesson needs five correct answers out of six to open the next lesson. Passing a new lesson earns 20 XP plus 10 for a perfect round; replay earns 5 XP. Word pairs and sentence rounds earn 10 XP. Quickfire earns 2 XP per correct answer, up to 20, if at least three are correct. Getting five answers right awards a separate 20 XP daily bonus once per local date. Correct answers remain useful toward the daily challenge even if a lesson is not passed.
+A lesson needs five correct answers out of six to open the next lesson. Passing a new lesson earns 20 XP plus 10 for a perfect round; replay earns 5 XP. Word pairs and sentence rounds earn 10 XP. Quickfire earns 2 XP per correct answer, up to 20, if at least three are correct. Getting five answers right awards a separate 20 XP daily bonus once per local date. Correct answers remain useful toward the daily challenge even if a lesson is not passed. Passing a chapter check earns 20 XP once per chapter and language direction; replays can improve the recorded best score without another chapter bonus. These checks cover taught material and do not certify CEFR proficiency.
 
 Streaks count completed lessons or game rounds on consecutive local calendar dates. Yesterday's streak is retained until today ends. A timed round reopened after its deadline counts on its original completion day, not the date of a later visit. There are no streak penalties or purchases. Progress is local, can be edited locally, and is not suitable for a competitive leaderboard. Validated backups let you move progress between browsers; optional account synchronization is implemented but requires a configured Supabase project and deployed app URL. If storage fails the app shows a warning. A second tab changing the save blocks stale writes and asks for a reload.
 
@@ -46,13 +48,14 @@ Review lesson wording with native speakers, expand grammar and conversational un
 
 ## Attribution
 
-Created for John Waggott. Original code, parrot vector artwork and starter lesson collection developed with AI assistance from Codex. Vox is an independent project and is not affiliated with Duolingo.
+Created for John Waggott. Original code, mascot artwork and starter lesson collection developed with AI assistance from Codex. Vox is an independent project and is not affiliated with Duolingo.
 
 ## Browser verification
 
 With the local server running, install Python Playwright and Chromium, then run:
 
 ```sh
+python tests/assessments_browser.py
 python tests/browser.py
 python tests/edge_browser.py
 python tests/quickfire_date.py
@@ -65,4 +68,4 @@ The scripts use `/usr/bin/chromium`. `VOX_URL` overrides the default local URL. 
 
 Account sign-up, sign-in, email recovery and private cross-device progress are integrated using the locally bundled Supabase SDK. The free project and database migration are provisioned and verified. Runtime configuration is deliberately blank until email delivery, redirect URLs and a permanent app address are ready. See [account activation and verification](docs/ACCOUNTS.md). No live accounts or delivery are claimed by the simulated browser tests.
 
-Source and meaningful commits are connected to `jwaggott/Vox`. GitHub checks install dependencies, run syntax and unit/database tests, and build a static artifact. The Publish Vox workflow deploys once the repository owner enables GitHub Actions under Settings → Pages. It skips deployment cleanly while Pages is not enabled.
+Source and meaningful commits are connected to `jwaggott/Vox`. GitHub checks install dependencies, run syntax and unit/database tests, and build a static artifact. The Publish Vox workflow deploys main-branch changes to https://jwaggott.github.io/Vox/. Published scripts and styles use content-based filenames to keep releases consistent.

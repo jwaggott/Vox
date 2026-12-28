@@ -98,6 +98,7 @@ export function finish(
     ["lesson", "assessment"].includes(mode)
       ? correct / total >= 0.8
       : correct >= (mode === "quickfire" ? 3 : 1);
+  if (mode === "assessment" && (!Number.isInteger(chapterIndex) || !chapters[chapterIndex] || total !== 12 || !Number.isInteger(correct) || correct < 0 || correct > total)) passed = false;
   let xp = 0,
     newLesson = false;
   if (mode === "lesson" && passed) {

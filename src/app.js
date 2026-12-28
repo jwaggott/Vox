@@ -523,9 +523,16 @@ function completeRound() {
   save();
   render();
 }
+function assessmentFeedback(s) {
+  if (s.mode !== "assessment" || !s.questions || !s.responses) return "";
+  const recognition = s.questions.filter((q,index)=>q.type === "choice" && s.responses[index] === true).length;
+  const recall = s.questions.filter((q,index)=>q.type === "type" && s.responses[index] === true).length;
+  const missed = s.questions.filter((q,index)=>s.responses[index] === false);
+  return `<section class="assessment-feedback"><h2>What to practise next</h2><dl class="assessment-scores"><div><dt>Recognition</dt><dd>${recognition}/6</dd></div><div><dt>Written recall</dt><dd>${recall}/6</dd></div></dl>${missed.length ? `<ul>${missed.map(q=>{const word=words.find(w=>w.id===q.word);return `<li><strong lang="${s.to}">${e(word[s.to])}</strong> · ${e(word[s.from])} ${speakButton(word[s.to],s.to)}</li>`;}).join('')}</ul><p>Review these expressions before taking another check.</p>` : '<p>You answered every item correctly. Return later to check what you retain.</p>'}<p class="small">This checks the chapter’s taught material. It does not certify a language level.</p></section>`;
+}
 function resultScreen(s) {
   const r = s.result;
-  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "assessment" ? " · Ten of twelve passes this chapter check." : s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}<div class="result-actions"><button class="primary" data-action="finish-round">${["lesson", "assessment"].includes(s.mode) ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
+  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "assessment" ? " · Ten of twelve passes this chapter check." : s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}${assessmentFeedback(s)}<div class="result-actions"><button class="primary" data-action="finish-round">${["lesson", "assessment"].includes(s.mode) ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
 }
 function round() {
   const s = state.session;
@@ -614,6 +621,10 @@ function checkQuiz(form) {
     addCorrect(state);
   }
   feedbackSound(ok);
+  if (s.mode === "assessment") {
+    s.responses ||= {};
+    s.responses[s.index] = ok;
+  }
   s.answer = q.type === "type" ? answer : "";
   s.feedback = {
     ok,

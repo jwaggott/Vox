@@ -1980,3 +1980,8 @@ body { background: #faf7ef; color: var(--ink); }
 }
 .chapter-check { margin: 0 28px 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .chapter-check p { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.assessment-feedback { text-align: left; margin: 24px 0; padding: 22px; background: #eef4ed; border-radius: 18px; }
+.assessment-feedback h2 { font-size: 22px; }
+.assessment-scores { display: flex; gap: 24px; flex-wrap: wrap; }
+.assessment-scores dd { margin: 6px 0; font-size: 24px; font-weight: 750; }
+.assessment-feedback li { margin: 12px 0; }
