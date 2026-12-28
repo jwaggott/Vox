@@ -1,5 +1,7 @@
 import {pairKey,lessons,chapters,words,sentences} from "./course.js";
 
+const unique = values => new Set(values).size === values.length;
+
 export function validSession(s) {
   if (!s || !Number.isInteger(s.index) || s.index < 0 || !Number.isInteger(s.correct) || s.correct < 0) return false;
   try {
@@ -27,31 +29,44 @@ export function validSession(s) {
     if (s.mode === "pairs")
       return (
         Array.isArray(s.ids) &&
-        s.ids.length === 5 &&
+        s.ids.length === 5 && unique(s.ids) &&
         s.ids.every((id) => words.some((w) => w.id === id)) &&
         Array.isArray(s.right) &&
         Array.isArray(s.matched) &&
-        s.right.length === 5 &&
+        s.right.length === 5 && unique(s.right) && unique(s.matched) &&
         s.right.every((id) => s.ids.includes(id)) &&
         s.matched.every((id) => s.ids.includes(id))
       );
     if (s.mode === "sentence")
       return (
         Array.isArray(s.ids) &&
-        s.ids.length === 3 &&
-        s.ids.every((i) => sentences[i]) &&
+        s.ids.length === 3 && unique(s.ids) &&
+        s.ids.every((i) => Number.isInteger(i) && sentences[i]) &&
         Array.isArray(s.bank) &&
         Array.isArray(s.picked) &&
-        s.index <= 3
+        s.index <= 3 &&
+        s.correct <= s.index + (s.feedback ? 1 : 0) &&
+        (s.index < 3 || Boolean(s.result)) &&
+        validSentenceBank(s)
       );
     if (s.mode === "quickfire")
       return (
-        Number.isFinite(s.endAt) &&
+        Number.isFinite(s.endAt) && s.endAt > 0 &&
         words.some((w) => w.id === s.word) &&
-        Array.isArray(s.options) &&
+        Array.isArray(s.options) && s.options.length === 4 && unique(s.options) &&
         s.options.includes(s.word) &&
         s.options.every((id) => words.some((w) => w.id === id))
       );
   } catch {}
   return false;
+}
+
+function validSentenceBank(s) {
+  // Completed rounds retain the previous sentence's bank, but render a result.
+  const index = Math.min(s.index, 2);
+  const expected = sentences[s.ids[index]][s.to].split(" ");
+  return s.bank.length === expected.length &&
+    unique(s.bank.map(tile => tile?.id)) &&
+    s.bank.every(tile => Number.isInteger(tile?.id) && tile.id >= 0 && tile.id < expected.length && tile.text === expected[tile.id]) &&
+    unique(s.picked) && s.picked.every(id => s.bank.some(tile => tile.id === id));
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validSession} from '../src/sessions.js';
-import {lessons,questions} from '../src/course.js';
+import {lessons,questions,words,sentences} from '../src/course.js';
 function session(){return {mode:'lesson',lessonId:lessons[0].id,from:'en',to:'es',index:0,correct:0,questions:questions(lessons[0],'en','es'),feedback:null};}
 test('legitimate earlier lesson sessions and interrupted answers remain restorable',()=>{
  const s=session();delete s.questions[3].produce;assert.equal(validSession(s),true);
@@ -12,4 +12,25 @@ test('inconsistent question counts cannot restore to a blank or impossible quiz'
  const s=session();s.index=6;assert.equal(validSession(s),false);
  s.index=0;s.correct=6;assert.equal(validSession(s),false);
  s.correct=0;s.questions[0].options=[s.questions[0].word];assert.equal(validSession(s),false);
+});
+
+test('game restores reject duplicated pairs and impossible sentence tiles',()=>{
+ const ids=words.slice(0,5).map(word=>word.id);
+ const pairs={mode:'pairs',from:'en',to:'es',index:0,correct:0,ids,right:[...ids].reverse(),matched:[]};
+ assert.equal(validSession(pairs),true);
+ assert.equal(validSession({...pairs,right:[ids[0],ids[0],...ids.slice(2)]}),false);
+ assert.equal(validSession({...pairs,matched:[ids[0],ids[0]]}),false);
+ const bank=sentences[0].es.split(' ').map((text,id)=>({text,id}));
+ const sentence={mode:'sentence',from:'en',to:'es',index:0,correct:0,ids:[0,1,2],bank,picked:[0]};
+ assert.equal(validSession(sentence),true);
+ assert.equal(validSession({...sentence,picked:[999]}),false);
+ assert.equal(validSession({...sentence,bank:bank.map(tile=>({...tile,text:'wrong language'}))}),false);
+ assert.equal(validSession({...sentence,index:3}),false);
+});
+test('Quickfire restores require four distinct valid choices',()=>{
+ const options=words.slice(0,4).map(word=>word.id);
+ const quick={mode:'quickfire',from:'en',to:'es',index:0,correct:0,endAt:Date.now()+45000,word:options[0],options};
+ assert.equal(validSession(quick),true);
+ assert.equal(validSession({...quick,options:[options[0]]}),false);
+ assert.equal(validSession({...quick,options:[options[0],options[0],options[2],options[3]]}),false);
 });
