@@ -177,6 +177,7 @@ const icon = (name) =>
     name
   ] || "";
 let soundEnabled = false;
+try { soundEnabled = localStorage.getItem("vox-sound-enabled") === "true"; } catch {}
 let soundContext;
 function feedbackSound(correct) {
   if (!soundEnabled) return;
@@ -362,7 +363,7 @@ function startLesson(id) {
 }
 function intro() {
   const l = preview;
-  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><section class="teaching-note"><h2>How it works</h2><p>${e(lessonNote(l.unit, state.to))}</p></section><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}${usageNote(w, state.to) ? `<p class="word-usage">${e(usageNote(w, state.to))}</p>` : ""}</article>`).join("")}</div><p class="small">You can replay lessons as often as you like.</p><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
+  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><section class="teaching-note"><h2>How it works</h2><p>${e(lessonNote(l.unit, state.to))}</p></section><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}${usageNote(w, state.to) ? `<p class="word-usage">${e(usageNote(w, state.to))}</p>` : ""}</article>`).join("")}</div><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
 }
 function replaceRound() {
   return (
@@ -523,7 +524,7 @@ function completeRound() {
 }
 function resultScreen(s) {
   const r = s.result;
-  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}<p class="small">Daily challenge bonuses are tracked separately on your home screen.</p><div class="result-actions"><button class="primary" data-action="finish-round">${s.mode === "lesson" ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
+  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}<div class="result-actions"><button class="primary" data-action="finish-round">${s.mode === "lesson" ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
 }
 function round() {
   const s = state.session;
@@ -720,7 +721,7 @@ document.addEventListener("change", (event) => {
 document.addEventListener("click", (event) => {
   const b = event.target.closest("button,a.brand");
   if (!b || b.disabled) return;
-  if (b.dataset.action === "toggle-sound") { soundEnabled = !soundEnabled; feedbackSound(true); render(false); return; }
+  if (b.dataset.action === "toggle-sound") { soundEnabled = !soundEnabled; try { localStorage.setItem("vox-sound-enabled", String(soundEnabled)); } catch {} feedbackSound(true); render(false); return; }
   if (b.matches("a.brand")) {
     event.preventDefault();
     view = "learn";

@@ -101,24 +101,13 @@ groups.push([
   ],
 ]);
 
-const usageNotes = {
-  hello: "Bonjour is a daytime greeting. Hola works throughout the day. English hello is neutral; hi is more casual.",
-  thanks: "Use this after someone helps you or offers you something. Thank you and thanks have the same basic meaning.",
-  please: "S’il vous plaît is polite or plural French. S’il te plaît is for one person you address informally.",
-  "ask-name": "This asks for the other person’s name. Cómo te llamas and comment tu t’appelles use an informal form for one person.",
-  "my-name": "Use this to give your own name. Replace Alex with your name. Spanish me llamo and French je m’appelle mean ‘I’m called’.",
-  "nice-meeting": "Say this after introductions. French enchanté is the masculine written form; enchantée is the feminine form. They sound alike.",
-  "how-are-you": "Use this to ask how someone is doing. Spanish estás comes from estar, used here for someone’s current condition.",
-  "doing-well": "This answers ‘How are you?’ French uses je vais bien, literally ‘I go well’. Spanish estoy bien describes how you feel.",
-  "and-you": "Ask this after answering a question to invite the other person to answer too. Tú and toi are informal singular forms.",
-};
 export function usageNote(word, language = "en") {
   if (word.id === "please") return {
     es: "Por favor makes a request polite: un café, por favor. It stays the same regardless of who you address.",
     fr: "S’il vous plaît is polite or plural. S’il te plaît addresses one person informally.",
     en: "Please makes a request polite: a coffee, please. It can also appear before a request: please help me.",
   }[language] || "";
-  return notes[language]?.[word.unit] || "";
+  return "";
 }
 export function lessonNote(unit, language) { return notes[language]?.[unit] || ""; }
 
@@ -294,7 +283,7 @@ export function questions(lesson, from, to) {
       word: w.id,
       type: "choice",
       context: situations[w.id] || "",
-      options: choices(w, to).map((v) => v.id),
+      options: choices(w, to, words.filter(candidate => candidate.unit === w.unit)).map((v) => v.id),
     })),
     ...shuffle(lesson.words).map((w) => ({ word: w.id, type: "type", produce: true })),
   ];
@@ -307,20 +296,4 @@ export const chapters = [
   { title: "Your world", goal: "Talk about everyday life, time and introductions.", units: [4, 5, 6] },
   { title: "Keep a conversation going", goal: "Ask for help, describe routines and arrange plans.", units: [7, 8, 9] },
   { title: "Stories, opinions and possibilities", goal: "Describe past events, give reasons and explore hypothetical choices.", units: [10, 11, 12] },
-];
-
-export const teachingNotes = [
-  "Start a short exchange with a greeting, then thank the other person. French bonjour is a daytime greeting; Spanish hola works throughout the day.",
-  "Learn nouns with their articles. French un and une and Spanish un and una give useful clues about grammatical gender; this does not always describe a person’s gender.",
-  "Requests often use a short noun phrase followed by please. French du, de la and de l’ express an unspecified amount; Spanish often uses the noun directly.",
-  "Learn a complete question such as où est la gare or dónde está la estación. Replace the destination to reuse the pattern.",
-  "A sentence usually needs a verb. French normally states the subject; Spanish verb endings can identify the subject without a separate pronoun.",
-  "Time expressions anchor a conversation. Spanish mañana means tomorrow, while la mañana means the morning. Context and the article distinguish them.",
-  "Ask the other person’s name, give your own, then respond politely. French tu and Spanish tú address one person informally.",
-  "Use a repair phrase when communication breaks down. French ne … pas surrounds a conjugated verb; Spanish no normally comes before it.",
-  "Present-tense verbs describe routines. Spanish no comes before the verb. Standard French negation surrounds the verb with ne and pas.",
-  "For intentions, Spanish ir a and French aller can be followed by an infinitive. Tengo que and je dois express obligation.",
-  "Completed past events use different verb forms. French passé composé commonly uses avoir plus a past participle; movement verbs such as partir can use être. Examples here include masculine forms.",
-  "Give a claim and then a reason. Spanish porque and French parce que introduce reasons. Contrast markers help introduce a different viewpoint.",
-  "Hypothetical statements use coordinated verb forms. French si j’avais … je voyagerais pairs an imperfect condition with a conditional result. Spanish si tuviera … viajaría uses an imperfect subjunctive condition.",
 ];
