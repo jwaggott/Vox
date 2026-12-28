@@ -55,3 +55,26 @@ export const situations = {
  repeat: "You did not catch what someone said. Ask them to say it again.",
  "more-slowly": "Someone is speaking too quickly. Ask them to slow down.",
 };
+
+// Lesson-specific scaffolding for the opening chapter. Instructions stay in the
+// app's current English interface language; examples follow the target language.
+export const openingLessonNotes = {
+ es: [
+  ["Hola works when greeting one person or a group. Gracias expresses thanks; it does not change with the speaker. Use adiós when leaving. Try saying a greeting, a thank-you and a goodbye as one short exchange.",
+   "Sí means yes and no means no. The accent distinguishes sí from si, meaning if. Add por favor to make a request polite: sí, por favor. For a polite refusal, combine words you already know: no, gracias."],
+  ["Learn each noun with its article: un amigo, la familia, una mujer. Un and una mean a; la means the. Amigo is the masculine form; amiga is the feminine form. Familia is grammatically feminine even when the family includes people of different genders.",
+   "Un hombre means a man, un niño means a boy or child, and un profesor means a male teacher. Una niña and una profesora are feminine forms. Grammatical gender affects the article, so practise the article and noun together."],
+ ],
+ fr: [
+  ["Bonjour is a standard daytime greeting. Merci expresses thanks and stays the same regardless of who is speaking. Use au revoir when leaving. Try saying a greeting, a thank-you and a goodbye as one short exchange.",
+   "Oui means yes and non means no. S’il vous plaît makes a request polite and also addresses more than one person. S’il te plaît is informal for one person. Try oui, s’il vous plaît for accepting politely and non, merci for declining."],
+  ["Learn each noun with its article: un ami, la famille, une femme. Un and une mean a; la means the. Ami is masculine and amie is feminine; they sound alike. Famille is grammatically feminine even when the family includes people of different genders.",
+   "Un homme means a man, un enfant means a child, and un professeur means a teacher. Une enfant specifies a girl; une professeure is a common feminine form for a teacher. The article helps show grammatical gender, so practise it with the noun."],
+ ],
+ en: [
+  ["Hello is a neutral greeting. Thank you expresses gratitude; goodbye ends an exchange. Hi and thanks are more casual alternatives. Try saying a greeting, a thank-you and a goodbye as one short exchange.",
+   "Yes accepts and no declines. Add please to a request or acceptance: yes, please. Use no, thank you for a polite refusal. English please stays the same whether you address one person or a group."],
+  ["Learn these nouns with their articles: a friend, the family, a woman. A introduces one person or thing; the points to a particular one. English nouns do not have grammatical gender, so friend can refer to a person of any gender.",
+   "A man, a child and a teacher each refer to one person. Child and teacher do not specify gender. English uses a before a consonant sound and an before a vowel sound: a teacher, an adult. Practise the article and noun together."],
+ ],
+};

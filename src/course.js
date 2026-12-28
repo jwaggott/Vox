@@ -1,4 +1,4 @@
-import { notes, situations } from "./language-notes.js";
+import { notes, situations, openingLessonNotes } from "./language-notes.js";
 import { expandedGroups, expandedLessonNames } from "./expanded-course.js";
 export const languages = {
   en: { name: "English", native: "English", locale: "en-GB", mark: "EN" },
@@ -109,6 +109,7 @@ export function usageNote(word, language = "en") {
   }[language] || "";
   return "";
 }
+export function lessonTeaching(lesson, language) { return openingLessonNotes[language]?.[lesson.unit]?.[lesson.part] || lessonNote(lesson.unit, language); }
 export function lessonNote(unit, language) { return notes[language]?.[unit] || ""; }
 
 

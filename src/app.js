@@ -7,6 +7,7 @@ import {
   languages,
   chapters,
   lessonNote,
+  lessonTeaching,
   units,
   words,
   lessons,
@@ -318,7 +319,7 @@ function startLesson(id) {
 }
 function intro() {
   const l = preview;
-  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><section class="teaching-note"><h2>How it works</h2><p>${e(lessonNote(l.unit, state.to))}</p></section><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}${usageNote(w, state.to) ? `<p class="word-usage">${e(usageNote(w, state.to))}</p>` : ""}</article>`).join("")}</div><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
+  return `<button class="back-button" data-nav="learn">← Learning path</button><section class="intro-card"><span class="unit-label">Unit ${l.unit + 1} · ${units[l.unit].title}</span><h1>${l.title}</h1><section class="teaching-note"><h2>How it works</h2><p>${e(lessonTeaching(l, state.to))}</p></section><p>Meet your words, then try six questions. Get at least five right to complete this lesson.</p><div class="word-preview">${l.words.map((w) => `<article><div><strong lang="${state.to}">${e(w[state.to])}</strong><span lang="${state.from}">${e(w[state.from])}</span></div>${speakButton(w[state.to], state.to)}${usageNote(w, state.to) ? `<p class="word-usage">${e(usageNote(w, state.to))}</p>` : ""}</article>`).join("")}</div><button class="primary" data-action="begin-lesson">Let’s try it →</button></section>`;
 }
 function replaceRound() {
   return (
