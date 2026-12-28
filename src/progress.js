@@ -1,4 +1,4 @@
-import { lessons, pairKey } from "./course.js";
+import { lessons, chapters, pairKey } from "./course.js";
 export const STORAGE_KEY = "vox-progress-v1";
 export function freshState() {
   return {
@@ -90,12 +90,12 @@ export function completionDay({ mode, endAt }, now = new Date()) {
 }
 export function finish(
   state,
-  { mode, lessonId, correct, total, endAt, from = state.from, to = state.to },
+  { mode, lessonId, chapterIndex, correct, total, endAt, from = state.from, to = state.to },
   key = completionDay({ mode, endAt }),
 ) {
   const d = daily(state, key);
   let passed =
-    mode === "lesson"
+    ["lesson", "assessment"].includes(mode)
       ? correct / total >= 0.8
       : correct >= (mode === "quickfire" ? 3 : 1);
   let xp = 0,
@@ -108,7 +108,12 @@ export function finish(
       total,
     };
     xp = newLesson ? 20 + (correct === total ? 10 : 0) : 5;
-  } else if (mode !== "lesson" && passed)
+  } else if (mode === "assessment" && passed && chapters[chapterIndex] && total === 12) {
+    const c = (state.courses[pairKey(from,to)] ??= {completed:{}});
+    c.assessments ??= {};
+    xp = c.assessments[chapterIndex] ? 0 : 20;
+    c.assessments[chapterIndex] = {best:Math.max(c.assessments[chapterIndex]?.best || 0,correct),total:12};
+  } else if (mode !== "lesson" && mode !== "assessment" && passed)
     xp = mode === "quickfire" ? Math.min(20, correct * 2) : 10;
   if (passed) {
     d.sessions++;
@@ -151,7 +156,12 @@ export function restore(raw) {
       )
         completed[l.id] = { best: item.best, total: item.total };
     }
-    clean.courses[key] = { completed };
+    const assessments = {};
+    chapters.forEach((chapter,index)=>{
+      const item=value?.assessments?.[index];
+      if(item?.total===12 && Number.isInteger(item.best) && item.best>=10 && item.best<=12)assessments[index]={best:item.best,total:12};
+    });
+    clean.courses[key] = Object.keys(assessments).length ? {completed,assessments} : {completed};
   }
   for (const [key, d] of Object.entries(raw.activity || {})) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !d) continue;
@@ -171,7 +181,7 @@ export function restore(raw) {
   const s = raw.session;
   if (
     s &&
-    ["lesson", "pairs", "sentence", "quickfire"].includes(s.mode) &&
+    ["lesson", "assessment", "pairs", "sentence", "quickfire"].includes(s.mode) &&
     s.from === clean.from &&
     s.to === clean.to &&
     Number.isInteger(s.index) &&

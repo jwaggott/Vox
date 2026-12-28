@@ -1978,3 +1978,5 @@ body { background: #faf7ef; color: var(--ink); }
  .sidebar .language-picker > summary { padding: 8px; }
  .sidebar .language-picker .course-switch { right: 0; left: auto; width: 240px; }
 }
+.chapter-check { margin: 0 28px 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.chapter-check p { font-size: 14px; line-height: 1.5; color: var(--muted); }
