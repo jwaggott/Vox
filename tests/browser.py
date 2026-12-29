@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import os
 BASE=os.environ.get('VOX_URL','http://localhost:4180/')
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ browser=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
  context=browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='reduce')
  page=context.new_page();errors=[];api=[]
  page.on('pageerror',lambda error:errors.append(str(error)))

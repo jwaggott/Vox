@@ -4,7 +4,7 @@ from browser_helpers import wait_for_js
 import os,json
 BASE=os.environ.get('VOX_URL','http://localhost:4180/')
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
  page=b.new_page(viewport={'width':390,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(BASE)
  legacy={'language':'es','items':[{'verb':'hablar','answer':'hablo','subject':'yo'},{'verb':'comer','answer':'comes','subject':'tú'}],'index':0,'correct':0,'feedback':None,'missed':[]}

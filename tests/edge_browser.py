@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 import json,os
 BASE=os.environ.get('VOX_URL','http://localhost:4180/')
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
  page=b.new_page(viewport={'width':390,'height':844});errors=[]
  page.on('pageerror',lambda err:errors.append(str(err)))
  page.goto(BASE);page.locator('.welcome-panel [data-lesson]').click();page.locator('[data-action="begin-lesson"]').click()

@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 import os
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':390,'height':900})
     page.goto(os.environ.get('VOX_URL','http://localhost:4180/'))
     page.locator('.dashboard').wait_for()

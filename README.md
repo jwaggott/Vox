@@ -88,3 +88,7 @@ Listening Studio is an untimed Sentence Studio variation. It uses device speech 
 ### Chapter placement
 
 The first unfinished chapter offers an optional 12-question written placement check. Eleven correct answers opens the next chapter; placement is recorded separately from completed lessons and earns no round XP. Checks proceed in chapter order, and lessons remain available for practice. This samples the app’s taught material and does not certify a CEFR level. Failed answers enter the normal mistake-review queue.
+
+### Release checks
+
+On the public repository, GitHub Actions runs the unit checks and the full Chromium learner journeys, including placement, listening, spaced review, conjugations, backups and simulated account sync. Publishing waits for a successful Check Vox run on this repository’s main branch and checks out that exact tested commit. To rerun publication, run Check Vox manually on main. Browser checks use only the app and simulated account responses, with no paid API or real user account. Local browser scripts accept CHROMIUM_PATH when Chromium is installed elsewhere.

@@ -40,7 +40,7 @@ def route_api(route):
    reply({'revision':actual+1,'updated_at':'2027-01-01T00:00:00Z'});return
  reply({'message':'Unexpected simulated endpoint'},404)
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
  def device(width=1440):
   context=b.new_context(viewport={'width':width,'height':950})
   context.route('**/account-config.json',lambda route:route.fulfill(content_type='application/json',body=json.dumps({'url':PROJECT,'publishableKey':'sb_publishable_browser_test'})))
