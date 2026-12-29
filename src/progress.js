@@ -50,20 +50,39 @@ export function course(state) {
   const key = pairKey(state.from, state.to);
   return (state.courses[key] ??= { completed: {} });
 }
-export function recordAnswer(state, wordId, correct, { review = false, written = false } = {}) {
+export function recordAnswer(state, wordId, correct, { review = false, written = false, date = dayKey() } = {}) {
   if (!words.some(word => word.id === wordId)) return;
   const current = course(state);
   if (!correct) {
     current.review ??= {};
-    current.review[wordId] = { mistakes: Math.min(999, (current.review[wordId]?.mistakes || 0) + 1), lastMissed: dayKey() };
-  } else if (review && written && current.review) {
-    delete current.review[wordId];
-    if (!Object.keys(current.review).length) delete current.review;
+    current.review[wordId] = { mistakes: Math.min(999, (current.review[wordId]?.mistakes || 0) + 1), lastMissed: date };
+    current.retention ??= {};
+    current.retention[wordId] = {streak:0,due:date};
+  } else if (written) {
+    if (review && current.review) {
+      delete current.review[wordId];
+      if (!Object.keys(current.review).length) delete current.review;
+    }
+    const previous=current.retention?.[wordId];
+    // Early repeats do not lengthen the interval. Only due written retrieval does.
+    if (!previous || previous.due<=date) {
+      const streak=Math.min(5,(previous?.streak||0)+1);
+      current.retention ??= {};
+      current.retention[wordId]={streak,due:shiftDay(date,[1,3,7,14,30][streak-1])};
+    }
   }
 }
 export function reviewWords(state) {
   const pending = course(state).review || {};
   return words.filter(word => pending[word.id]).sort((a, b) => pending[b.id].mistakes - pending[a.id].mistakes);
+}
+export function dueReviewWords(state, date = dayKey()) {
+  const current=course(state),scheduled=current.retention||{};
+  return words.filter(word=>!current.review?.[word.id] && scheduled[word.id]?.due<=date)
+    .sort((a,b)=>scheduled[a.id].due.localeCompare(scheduled[b.id].due));
+}
+export function practiceWords(state, date = dayKey()) {
+  return [...reviewWords(state),...dueReviewWords(state,date)];
 }
 export function unlocked(state, index) {
   return (
@@ -182,7 +201,13 @@ export function restore(raw) {
       const item = value?.review?.[word.id];
       if (item && Number.isInteger(item.mistakes) && item.mistakes > 0 && item.mistakes <= 999 && /^\d{4}-\d{2}-\d{2}$/.test(item.lastMissed)) review[word.id] = {mistakes:item.mistakes,lastMissed:item.lastMissed};
     }
+    const retention = {};
+    for (const word of words) {
+      const item=value?.retention?.[word.id];
+      if (item && Number.isInteger(item.streak) && item.streak>=0 && item.streak<=5 && /^\d{4}-\d{2}-\d{2}$/.test(item.due) && dayKey(new Date(item.due+'T12:00:00'))===item.due) retention[word.id]={streak:item.streak,due:item.due};
+    }
     clean.courses[key] = {completed};
+    if (Object.keys(retention).length) clean.courses[key].retention=retention;
     if (Object.keys(assessments).length) clean.courses[key].assessments = assessments;
     if (Object.keys(review).length) clean.courses[key].review = review;
   }

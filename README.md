@@ -58,6 +58,7 @@ With the local server running, install Python Playwright and Chromium, then run:
 
 ```sh
 python tests/review_browser.py
+python tests/retention_browser.py
 python tests/assessments_browser.py
 python tests/browser.py
 python tests/edge_browser.py
@@ -72,3 +73,7 @@ The scripts use `/usr/bin/chromium`. `VOX_URL` overrides the default local URL. 
 Account sign-up, sign-in, email recovery and private cross-device progress are integrated using the locally bundled Supabase SDK. The free project and database migration are provisioned and verified. Runtime configuration is deliberately blank until email delivery, redirect URLs and a permanent app address are ready. See [account activation and verification](docs/ACCOUNTS.md). No live accounts or delivery are claimed by the simulated browser tests.
 
 Source and meaningful commits are connected to `jwaggott/Vox`. GitHub checks install dependencies, run syntax and unit/database tests, and build a static artifact. The Publish Vox workflow deploys main-branch changes to https://jwaggott.github.io/Vox/. Published scripts and styles use content-based filenames to keep releases consistent.
+
+### Spaced written review
+
+Correct target-language writing schedules another retrieval after 1, 3, 7, 14 and then 30 days. Early repeats do not extend the interval. A mistake resets its schedule and takes priority over due words; written mistake review is required to clear that queue. Review rounds preserve the existing zero round-XP rule and never unlock lessons. Schedules are per language direction, survive backups and use local calendar dates. This is a lightweight practice schedule, not a validated proficiency measure.
