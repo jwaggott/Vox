@@ -21,6 +21,7 @@ export function accountButton(user, status) {
 }
 export function accountScreen({
   enabled,
+  initializing = false,
   user,
   mode = "login",
   message = "",
@@ -30,6 +31,7 @@ export function accountScreen({
   loadError = false,
 }) {
   const e = escape;
+  if (initializing) return '<section class="intro-card account-panel"><h1>Your Vox account</h1><p role="status">Getting sign-in ready…</p><button class="secondary" data-nav="learn">Continue learning</button></section>';
   if (!enabled)
     return '<section class="intro-card account-panel"><h1>Your Vox account</h1><p>Accounts aren’t available in this preview yet. You can keep learning as a guest; your progress stays in this browser.</p><button class="primary" data-nav="learn">Continue learning</button></section>';
   if (user && mode !== "reset")

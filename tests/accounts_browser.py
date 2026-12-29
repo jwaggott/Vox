@@ -76,7 +76,7 @@ with sync_playwright() as p:
  assert rows[ALICE]['data']['courses']['en-es']['completed']['greetings-0']
  page.locator('[data-nav="verbs"]').first.click();page.get_by_role('button',name='Practise conjugations',exact=True).click()
  verb=snapshot(page,ALICE)['courses']['en-es']['verbPractice']['items'][0]
- page.get_by_label('Verb form',exact=True).fill(verb['answer']);page.locator('#verb-form button').click()
+ page.get_by_label('Verb form',exact=True).fill(verb['answer']);page.locator('#verb-form').get_by_role('button',name='Check answer',exact=True).click()
  wait_for_js(page,"document.querySelector('#sync-label')?.textContent.includes('Synced')")
  assert rows[ALICE]['data']['courses']['en-es']['verbPractice']['feedback']['ok']
  page.locator('[data-nav="learn"]').first.click()

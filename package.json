@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check src/app.js && node --check src/course.js && node --check src/progress.js && node --check server.js && node --check src/accounts.js && node --check src/cloud-sync.js && node --check src/account-ui.js && node --check src/account-controller.js && node --check src/assessments.js && node --check src/sessions.js && node --check src/speech.js && node --check src/verbs.js && node --check src/language-notes.js && node --check src/expanded-course.js",
+    "check": "node --check src/app.js && node --check src/course.js && node --check src/progress.js && node --check server.js && node --check src/accounts.js && node --check src/cloud-sync.js && node --check src/account-ui.js && node --check src/account-controller.js && node --check src/assessments.js && node --check src/sessions.js && node --check src/speech.js && node --check src/verbs.js && node --check src/language-notes.js && node --check src/expanded-course.js && node --check src/writing.js",
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build.js",
     "prestart": "node scripts/vendor.js"

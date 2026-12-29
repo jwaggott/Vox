@@ -41,7 +41,7 @@ export class Accounts {
   }
   async init() {
     const response = await fetch(
-      new URL("../account-config.json", import.meta.url),
+      new URL("account-config.json", document.baseURI),
       { cache: "no-store" },
     );
     if (!response.ok) throw Error("Account settings could not be loaded.");

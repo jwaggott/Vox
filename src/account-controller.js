@@ -9,8 +9,9 @@ const read = (key) => {
   }
 };
 export class AccountController {
-  constructor({ applyState, getState, setView, render, persist }) {
-    Object.assign(this, { applyState, getState, setView, render, persist });
+  constructor({ applyState, getState, getView = () => null, setView, render, persist }) {
+    Object.assign(this, { applyState, getState, getView, setView, render, persist });
+    this.initializing = true;
     this.user = null;
     this.ready = true;
     this.status = "saved";
@@ -42,6 +43,7 @@ export class AccountController {
   page() {
     return accountScreen({
       enabled: this.service.enabled,
+      initializing: this.initializing,
       user: this.user,
       mode: this.mode,
       message: this.message,
@@ -57,6 +59,9 @@ export class AccountController {
     } catch {
       this.message =
         "Accounts are unavailable right now. Your guest progress is still available.";
+    } finally {
+      this.initializing = false;
+      if (this.getView() === "account") this.render(false);
     }
   }
   statusChanged(status) {

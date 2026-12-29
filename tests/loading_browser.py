@@ -20,5 +20,14 @@ with sync_playwright() as p:
  for asset in assets.values():
   result=page.request.get(BASE+asset['file']);assert result.ok
   assert len(result.body())==asset['bytes']
+ # Exercise the built bundle below a path prefix, as on GitHub Pages.
+ prefix=BASE+'nested-vox/'
+ def nested(route):
+  relative=route.request.url[len(prefix):]
+  route.fulfill(response=page.request.get(BASE+relative))
+ page.route(prefix+'**',nested)
+ configs=[];page.on('request',lambda request:configs.append(request.url) if 'account-config.json' in request.url else None)
+ page.goto(prefix);page.locator('.welcome-panel').wait_for();page.wait_for_load_state('networkidle')
+ assert prefix+'account-config.json' in configs,configs
  assert not errors,errors
- b.close();print('PASS: release identity, main-script budget, published asset bytes and optional account-SDK loading')
+ b.close();print('PASS: release identity, main-script budget, published asset bytes and optional account-SDK loading and configuration below a URL prefix')

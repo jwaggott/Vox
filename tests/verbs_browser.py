@@ -13,11 +13,11 @@ with sync_playwright() as p:
  assert page.get_by_role('heading',name='yo · hablar',exact=True).is_visible()
  state=lambda:page.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1'))")
  assert state()['courses']['en-es']['verbPractice']==legacy
- page.get_by_label('Verb form',exact=True).fill('wrong');page.locator('#verb-form button').click()
+ page.get_by_label('Verb form',exact=True).fill('wrong');page.locator('#verb-form').get_by_role('button',name='Check answer',exact=True).click()
  page.reload();page.locator('[data-nav="verbs"]').first.click()
  assert page.get_by_role('heading',name='Keep practising',exact=True).is_visible()
  page.get_by_role('button',name='Continue',exact=True).click()
- page.get_by_label('Verb form',exact=True).fill('comes');page.locator('#verb-form button').click();page.get_by_role('button',name='Continue',exact=True).click()
+ page.get_by_label('Verb form',exact=True).fill('comes');page.locator('#verb-form').get_by_role('button',name='Check answer',exact=True).click();page.get_by_role('button',name='Continue',exact=True).click()
  assert page.get_by_role('heading',name='1 of 2 correct',exact=True).is_visible()
  page.get_by_role('button',name='Retry missed forms',exact=True).click()
  assert len(state()['courses']['en-es']['verbPractice']['items'])==1
@@ -28,7 +28,7 @@ with sync_playwright() as p:
  other.locator('[data-nav="progress"]').first.click();other.get_by_text('Progress and sound settings',exact=True).click()
  other.locator('#progress-file').set_input_files(backup)
  wait_for_js(other,"JSON.parse(localStorage.getItem('vox-progress-v1'))?.courses?.['en-es']?.verbPractice?.items.length===1")
- other.locator('[data-nav="verbs"]').first.click();other.get_by_label('Verb form',exact=True).fill('hablo');other.locator('#verb-form button').click();other.get_by_role('button',name='Continue',exact=True).click()
+ other.locator('[data-nav="verbs"]').first.click();other.get_by_label('Verb form',exact=True).fill('hablo');other.locator('#verb-form').get_by_role('button',name='Check answer',exact=True).click();other.get_by_role('button',name='Continue',exact=True).click()
  assert other.get_by_role('heading',name='1 of 1 correct',exact=True).is_visible()
  other.get_by_role('button',name='Back to the lesson',exact=True).click();other.reload();other.locator('[data-nav="verbs"]').first.click()
  assert other.get_by_role('button',name='Practise conjugations',exact=True).is_visible()
@@ -37,7 +37,7 @@ with sync_playwright() as p:
  other.get_by_role('button',name='Practise conjugations',exact=True).click()
  focused=other.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1')).courses['en-es'].verbPractice")
  assert len(focused['items'])==5 and all(item['verb']=='tener' for item in focused['items'])
- other.get_by_label('Verb form',exact=True).fill('wrong');other.locator('#verb-form button').click()
+ other.get_by_label('Verb form',exact=True).fill('wrong');other.locator('#verb-form').get_by_role('button',name='Check answer',exact=True).click()
  assert other.get_by_text('Tener changes in several forms:',exact=False).is_visible()
  assert other.evaluate('document.documentElement.scrollWidth<=innerWidth')
  assert not errors,errors

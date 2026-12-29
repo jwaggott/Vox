@@ -46,8 +46,10 @@ jobs:
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 --max-time 2 http://localhost:4180/ > /dev/null
           python tests/loading_browser.py
           python tests/browser.py
+          python tests/account_initialization_browser.py
           python tests/accounts_browser.py
           python tests/edge_browser.py
+          python tests/writing_browser.py
           python tests/assessments_browser.py
           python tests/placement_browser.py
           python tests/review_browser.py

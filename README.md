@@ -17,7 +17,7 @@ A free, original language-learning prototype with Echo the gecko. English, Spani
 - Optional pronunciation through the browser's available text-to-speech voices.
 - Responsive layouts, keyboard-accessible controls and reduced-motion support.
 
-No paid dependencies, hearts, ads, external lesson API or account requirement. Instructions are currently in English. The curriculum contains 78 introductory words and expressions and 12 sentence examples, not a complete course or a fluency assessment. It needs review by qualified teachers before expanding. Vocabulary examples include masculine forms and polite French expressions; regional alternatives are not exhaustive. Typed answers tolerate accents and punctuation and always show the standard expression.
+No paid dependencies, hearts, ads, external lesson API or account requirement. Instructions are currently in English. The curriculum contains 78 introductory words and expressions and 12 sentence examples, not a complete course or a fluency assessment. It needs review by qualified teachers before expanding. Vocabulary examples include masculine forms and polite French expressions; regional alternatives are not exhaustive. Beginner lessons and review tolerate missing accents and show a specific spelling correction. Written chapter and placement checks require correct accents; punctuation and case remain forgiving. Accepted taught alternatives keep their credit. Written exercises and conjugation practice offer an optional accent-character picker that supports keyboard activation and caret selection.
 
 ## Run
 
@@ -61,6 +61,7 @@ python tests/review_browser.py
 python tests/retention_browser.py
 python tests/verbs_browser.py
 python tests/listening_browser.py
+python tests/writing_browser.py
 python tests/assessments_browser.py
 python tests/placement_browser.py
 python tests/browser.py
@@ -96,3 +97,5 @@ On the public repository, GitHub Actions runs the unit checks and the full Chrom
 Production JavaScript and CSS are minified while readable source files stay in the repository and release. The generated release.json records the checked-out source commit, dirty-worktree status and published asset filenames/sizes, making deployed versions verifiable without adding technical details to the learner interface.
 
 The account SDK is a separate dynamic chunk. With the public account configuration blank, guest startup does not fetch it. The static-build loading check verifies this boundary, the release manifest and a 150 KB main-script budget; the separate account tests still exercise the configured SDK path. This controls download size without claiming a measured improvement in real-user load time.
+
+The built app resolves account configuration relative to its page, including GitHub Pages subdirectories. Opening Sign in while the account service starts shows a loading state, then refreshes the account screen when ready. Finishing initialization does not redraw a guest lesson that is already in progress. The delayed-start regression runs against a simulated account configuration; it does not prove live signup.

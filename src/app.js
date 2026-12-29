@@ -1,3 +1,4 @@
+import {evaluateWriting,accentCharacters} from "./writing.js";
 import { validSession } from "./sessions.js";
 import { speakText } from "./speech.js";
 import { assessmentQuestions, placementQuestions } from "./assessments.js";
@@ -14,7 +15,6 @@ import {
   sentences,
   pairKey,
   normalize,
-  isCorrect,
   shuffle,
   choices,
   questions,
@@ -77,6 +77,7 @@ if (state.session && !validSession(state.session)) {
 if (state.session) view = "round";
 const account = new AccountController({
   getState: () => state,
+  getView: () => view,
   applyState: (data, persist) => {
     const key = account.key;
     let prior = null;
@@ -249,7 +250,7 @@ function verbsPage() {
   restoreVerbRound();
   if (verbRound?.language !== state.to) verbRound = null;
   const question = verbRound?.items[verbRound.index];
-  return `<section class="intro-card verb-page"><h1>${data.title}</h1>${verbSaveWarning ? `<p role="status">${verbSaveWarning}</p>` : ""}<p>${data.lesson}</p>${!verbRound ? `<div class="verb-tables">${data.verbs.map(([verb, meaning, forms]) => `<details><summary>${verb} · ${meaning}</summary><p>${e(verbTeaching(state.to,verb))}</p><table><thead><tr><th>Subject</th><th>Verb form</th></tr></thead><tbody>${forms.map((form, i) => `<tr><td>${data.subjects[i]}</td><td lang="${state.to}">${form} ${speakButton(form, state.to)}</td></tr>`).join('')}</tbody></table></details>`).join('')}</div><label for="verb-focus">Practice focus<select id="verb-focus" aria-label="Practice focus"><option value="">Mixed verbs</option>${data.verbs.map(([verb,meaning])=>`<option value="${e(verb)}">${e(verb)} · ${e(meaning)}</option>`).join('')}</select></label><button class="primary" data-verb-action="start">Practise conjugations</button>` : !question ? `<h2>${verbRound.correct} of ${verbRound.items.length} correct</h2>${verbRound.missed?.length ? `<h3>Practise these forms again</h3><ul class="missed-verbs">${verbRound.missed.map(index => {const item=verbRound.items[index];return `<li>${item.subject} · ${item.verb} → <strong lang="${state.to}">${item.answer}</strong> ${speakButton(item.answer,state.to)}</li>`;}).join('')}</ul><button class="primary" data-verb-action="retry">Retry missed forms</button>` : '<p>Every form was correct. Try another round to practise different subjects.</p>'}<button class="primary" data-verb-action="review">Back to the lesson</button>` : `<p>Question ${verbRound.index + 1} of ${verbRound.items.length}</p><h2>${question.subject} · ${question.verb}</h2><p>Type only the conjugated verb. Include the correct accents.</p><form id="verb-form"><label for="verb-answer">Verb form</label><input id="verb-answer" name="verb-answer" autocomplete="off" spellcheck="false" required ${verbRound.feedback ? 'disabled' : ''}><button class="primary" ${verbRound.feedback ? 'disabled' : ''}>Check answer</button></form>${verbRound.feedback ? `<div role="status"><h3>${verbRound.feedback.ok ? 'Correct' : 'Keep practising'}</h3><p>${question.subject} → <strong lang="${state.to}">${question.answer}</strong></p>${!verbRound.feedback.ok ? `<p>${e(verbTeaching(state.to,question.verb))}</p>` : ''}<button class="primary" data-verb-action="next">Continue</button></div>` : ''}`}</section>`;
+  return `<section class="intro-card verb-page"><h1>${data.title}</h1>${verbSaveWarning ? `<p role="status">${verbSaveWarning}</p>` : ""}<p>${data.lesson}</p>${!verbRound ? `<div class="verb-tables">${data.verbs.map(([verb, meaning, forms]) => `<details><summary>${verb} · ${meaning}</summary><p>${e(verbTeaching(state.to,verb))}</p><table><thead><tr><th>Subject</th><th>Verb form</th></tr></thead><tbody>${forms.map((form, i) => `<tr><td>${data.subjects[i]}</td><td lang="${state.to}">${form} ${speakButton(form, state.to)}</td></tr>`).join('')}</tbody></table></details>`).join('')}</div><label for="verb-focus">Practice focus<select id="verb-focus" aria-label="Practice focus"><option value="">Mixed verbs</option>${data.verbs.map(([verb,meaning])=>`<option value="${e(verb)}">${e(verb)} · ${e(meaning)}</option>`).join('')}</select></label><button class="primary" data-verb-action="start">Practise conjugations</button>` : !question ? `<h2>${verbRound.correct} of ${verbRound.items.length} correct</h2>${verbRound.missed?.length ? `<h3>Practise these forms again</h3><ul class="missed-verbs">${verbRound.missed.map(index => {const item=verbRound.items[index];return `<li>${item.subject} · ${item.verb} → <strong lang="${state.to}">${item.answer}</strong> ${speakButton(item.answer,state.to)}</li>`;}).join('')}</ul><button class="primary" data-verb-action="retry">Retry missed forms</button>` : '<p>Every form was correct. Try another round to practise different subjects.</p>'}<button class="primary" data-verb-action="review">Back to the lesson</button>` : `<p>Question ${verbRound.index + 1} of ${verbRound.items.length}</p><h2>${question.subject} · ${question.verb}</h2><p>Type only the conjugated verb. Include the correct accents.</p><form id="verb-form"><label for="verb-answer">Verb form</label><input id="verb-answer" name="verb-answer" autocomplete="off" spellcheck="false" lang="${state.to}" required ${verbRound.feedback ? 'disabled' : ''}>${!verbRound.feedback?accentPicker(state.to,"verb-answer"):""}<button class="primary" ${verbRound.feedback ? 'disabled' : ''}>Check answer</button></form>${verbRound.feedback ? `<div role="status"><h3>${verbRound.feedback.ok ? 'Correct' : 'Keep practising'}</h3><p>${question.subject} → <strong lang="${state.to}">${question.answer}</strong></p>${!verbRound.feedback.ok ? `<p>${e(verbTeaching(state.to,question.verb))}</p>` : ''}<button class="primary" data-verb-action="next">Continue</button></div>` : ''}`}</section>`;
 }
 document.addEventListener('click', event => {
  const button = event.target.closest('[data-verb-action]');
@@ -441,9 +442,9 @@ function quiz(s) {
   const w = words.find((v) => v.id === q.word),
     typed = q.type === "type",
     choiceLanguage = q.listen ? s.from : s.to;
-  return `${roundHeader(s.mode === "assessment" ? (s.placement ? "Placement check" : "Chapter check") : s.mode === "review" ? "Mistake review" : s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, ["lesson", "assessment", "review"].includes(s.mode) ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${q.listen ? "Listening practice" : typed ? "Written recall" : "Choose a response"}</span><h1>${q.listen ? "Listen and choose the meaning." : q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1>${q.listen ? `<div class="listening-prompt">${speakButton(w[s.to],s.to)}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(w[s.to])}</p></details></div>` : q.context ? "" : `<div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div>`}<p class="answer-direction">Answer in ${languages[q.listen ? s.from : typed && !q.produce ? s.from : s.to].name}.</p><form id="answer-form">${
+  return `${roundHeader(s.mode === "assessment" ? (s.placement ? "Placement check" : "Chapter check") : s.mode === "review" ? "Mistake review" : s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, ["lesson", "assessment", "review"].includes(s.mode) ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${q.listen ? "Listening practice" : typed ? "Written recall" : "Choose a response"}</span><h1>${q.listen ? "Listen and choose the meaning." : q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1>${q.listen ? `<div class="listening-prompt">${speakButton(w[s.to],s.to)}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(w[s.to])}</p></details></div>` : q.context ? "" : `<div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div>`}<p class="answer-direction">Answer in ${languages[q.listen ? s.from : typed && !q.produce ? s.from : s.to].name}.${typed&&s.mode==='assessment'?' Include the accents.':''}</p><form id="answer-form">${
     typed
-      ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type your answer…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}">`
+      ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type your answer…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}" lang="${q.produce ? s.to : s.from}">${!s.feedback?accentPicker(q.produce ? s.to : s.from,"typed-answer"):""}`
       : `<div class="answer-options">${q.options
           .map((id, i) => {
             const opt = words.find((w) => w.id === id);
@@ -570,6 +571,10 @@ function render(focus = true) {
     if (!state.session?.result) timer = setInterval(tick, 250);
   }
 }
+function accentPicker(language,inputId){
+ const characters=accentCharacters[language];
+ return characters?`<details class="accent-picker"><summary>Add an accent</summary><div class="accent-keys" role="group" aria-label="Accent characters">${characters.map(character=>`<button type="button" class="secondary" data-accent="${character}" data-writing-input="${inputId}">${character}</button>`).join('')}</div></details>`:'';
+}
 function checkQuiz(form) {
   const s = state.session;
   if (!s || s.feedback || s.result) return;
@@ -587,7 +592,8 @@ function checkQuiz(form) {
     q.type === "type" ? new FormData(form).get("answer")?.trim() : s.selected;
   if (!answer) return;
   const lang = q.type === "type" && !q.produce ? s.from : s.to,
-    ok = q.type === "type" ? isCorrect(answer, w, lang) : answer === w.id;
+    writing = q.type === "type" ? evaluateWriting(answer,w,lang,{strict:s.mode === "assessment"}) : null,
+    ok = writing ? writing.correct : answer === w.id;
   if (ok) {
     s.correct++;
     addCorrect(state);
@@ -602,12 +608,9 @@ function checkQuiz(form) {
   s.feedback = {
     ok,
     text: w[s.to] + " = " + w[s.from],
-    note:
-      ok &&
-      q.type === "type" &&
-      String(answer).toLowerCase() !== w[lang].toLowerCase()
-        ? "The standard expression is shown above. Accents and punctuation are forgiving in this starter course."
-        : (!ok && q.type === "type" ? "Suggested correction: “" + w[lang] + "”. " : "") + usageNote(w, state.to),
+    note: writing?.correction
+      ? (ok ? 'Meaning correct. Check the accents: “' : 'This check also requires the accents: “') + writing.correction + '”.'
+      : (!ok && q.type === "type" ? "Suggested correction: “" + w[lang] + "”. " : "") + usageNote(w, state.to),
   };
   if (s.mode === "quickfire") s.answered++;
   save();
@@ -655,7 +658,7 @@ document.addEventListener("keydown", (event) => {
     if (option && !option.disabled) { event.preventDefault(); option.click(); }
     return;
   }
-  if (event.key !== "Enter" || event.shiftKey) return;
+  if (event.key !== "Enter" || event.shiftKey || target?.dataset?.accent) return;
   if (editing && target.id !== "typed-answer") return;
   const continueButton = document.querySelector('[data-action="next-question"]');
   if (session.feedback && continueButton) {
@@ -709,6 +712,13 @@ document.addEventListener("change", (event) => {
 document.addEventListener("click", (event) => {
   const b = event.target.closest("button,a.brand");
   if (!b || b.disabled) return;
+  if (b.dataset.accent) {
+    if (blocked || account.locked) return;
+    const input=document.getElementById(b.dataset.writingInput);
+    if (!input || input.disabled || !(accentCharacters[input.lang]||[]).includes(b.dataset.accent)) return;
+    input.setRangeText(b.dataset.accent,input.selectionStart??input.value.length,input.selectionEnd??input.value.length,'end');
+    input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return;
+  }
   if (b.dataset.chapterCheck !== undefined) {
     const chapterIndex = Number(b.dataset.chapterCheck);
     if (blocked || account.locked || !chapterSatisfied(state,chapterIndex) || !replaceRound()) return;
