@@ -41,6 +41,7 @@ export function validSession(s) {
       return (
         Array.isArray(s.ids) &&
         s.ids.length === 3 && unique(s.ids) &&
+        (s.listen === undefined || typeof s.listen === "boolean") &&
         s.ids.every((i) => Number.isInteger(i) && sentences[i]) &&
         Array.isArray(s.bank) &&
         Array.isArray(s.picked) &&

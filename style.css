@@ -1980,3 +1980,6 @@ body { background: #faf7ef; color: var(--ink); }
 .listening-prompt details { text-align: center; font-size: 14px; }
 .listening-prompt summary { cursor: pointer; }
 .sound-button svg { display: block; }
+
+.listening-art { background: #e0eef0; }
+.listening-art span { color: #124b3e; display: grid; place-items: center; }

@@ -281,6 +281,7 @@ function games() {
       "3 sentences · Untimed",
       "sentence-art",
     ],
+    ["listening", "Listening studio", "Hear a sentence, then rebuild it from the words. A transcript is available when you need it.", "3 sentences · Untimed · Device speech", "listening-art"],
     [
       "quickfire",
       "Quickfire",
@@ -291,7 +292,7 @@ function games() {
   ]
     .map(
       ([id, title, desc, detail, art]) =>
-        `<article class="game-card"><div class="game-art ${art}" aria-hidden="true">${id === "pairs" ? "<span>hola</span><span>hello</span>" : id === "sentence" ? "<span>I</span><span>like</span><span>words</span>" : "<span>45</span>"}</div><div class="game-info"><h2>${title}</h2><p>${desc}</p><small>${detail}</small><button class="primary" data-game="${id}">Play ${title.toLowerCase()} →</button></div></article>`,
+        `<article class="game-card"><div class="game-art ${art}" aria-hidden="true">${id === "pairs" ? "<span>hola</span><span>hello</span>" : id === "sentence" ? "<span>I</span><span>like</span><span>words</span>" : id === "listening" ? '<span><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></span>' : "<span>45</span>"}</div><div class="game-info"><h2>${title}</h2><p>${desc}</p><small>${detail}</small><button class="primary" data-game="${id}">Play ${title.toLowerCase()} →</button></div></article>`,
     )
     .join(
       "",
@@ -371,6 +372,8 @@ function sentenceBank(s) {
 }
 function startGame(mode) {
   if (!replaceRound()) return;
+  const listening=mode==="listening";
+  if(listening)mode="sentence";
   const s = {
     mode,
     from: state.from,
@@ -389,6 +392,7 @@ function startGame(mode) {
     s.rightSelected = null;
   }
   if (mode === "sentence") {
+    if(listening)s.listen=true;
     s.ids = shuffle(
       sentences
         .map((v, i) => ({ v, i }))
@@ -430,7 +434,7 @@ function quiz(s) {
     choiceLanguage = q.listen ? s.from : s.to;
   return `${roundHeader(s.mode === "assessment" ? "Chapter check" : s.mode === "review" ? "Mistake review" : s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, ["lesson", "assessment", "review"].includes(s.mode) ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${q.listen ? "Listening practice" : typed ? "Written recall" : "Choose a response"}</span><h1>${q.listen ? "Listen and choose the meaning." : q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1>${q.listen ? `<div class="listening-prompt">${speakButton(w[s.to],s.to)}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(w[s.to])}</p></details></div>` : q.context ? "" : `<div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div>`}<p class="answer-direction">Answer in ${languages[q.listen ? s.from : typed && !q.produce ? s.from : s.to].name}.</p><form id="answer-form">${
     typed
-      ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type the meaning…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}">`
+      ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type your answer…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}">`
       : `<div class="answer-options">${q.options
           .map((id, i) => {
             const opt = words.find((w) => w.id === id);
@@ -460,7 +464,7 @@ function matchGame(s) {
 }
 function sentenceGame(s) {
   const sentence = sentences[s.ids[s.index]];
-  return `${roundHeader("Sentence studio", s.index, 3)}<section class="exercise"><h1>Build the sentence.</h1><p class="sentence-prompt" lang="${s.from}">${e(sentence[s.from])}</p><p class="answer-direction">Arrange the words in ${languages[s.to].name}.</p><div class="sentence-answer" aria-label="Your sentence">${s.picked.map((id) => `<button data-unpick="${id}" ${s.feedback ? "disabled" : ""} lang="${s.to}">${e(s.bank.find((v) => v.id === id)?.text)}</button>`).join("") || "<span>Your words go here</span>"}</div><div class="word-bank" aria-label="Available words">${s.bank.map(({ id, text }) => `<button data-pick="${id}" ${s.picked.includes(id) || s.feedback ? "disabled" : ""} lang="${s.to}">${e(text)}</button>`).join("")}</div>${!s.feedback ? '<button class="primary" data-action="check-sentence" ' + (s.picked.length !== s.bank.length ? "disabled" : "") + ">Check sentence</button>" : ""}${feedbackPanel(s)}</section>`;
+  return `${roundHeader(s.listen ? "Listening studio" : "Sentence studio", s.index, 3)}<section class="exercise"><h1>${s.listen ? "Listen, then build the sentence." : "Build the sentence."}</h1>${s.listen ? `<div class="listening-prompt">${speakButton(sentence[s.to],s.to)}${!state.sound||!("speechSynthesis" in window)?'<p>Device pronunciation is unavailable or switched off. Use the transcript to practise this sentence.</p>':''}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(sentence[s.to])}</p></details></div>` : `<p class="sentence-prompt" lang="${s.from}">${e(sentence[s.from])}</p>`}<p class="answer-direction">Arrange the words in ${languages[s.to].name}.</p><div class="sentence-answer" aria-label="Your sentence">${s.picked.map((id) => `<button data-unpick="${id}" ${s.feedback ? "disabled" : ""} lang="${s.to}">${e(s.bank.find((v) => v.id === id)?.text)}</button>`).join("") || "<span>Your words go here</span>"}</div><div class="word-bank" aria-label="Available words">${s.bank.map(({ id, text }) => `<button data-pick="${id}" ${s.picked.includes(id) || s.feedback ? "disabled" : ""} lang="${s.to}">${e(text)}</button>`).join("")}</div>${!s.feedback ? '<button class="primary" data-action="check-sentence" ' + (s.picked.length !== s.bank.length ? "disabled" : "") + ">Check sentence</button>" : ""}${feedbackPanel(s)}</section>`;
 }
 function completeRound() {
   const s = state.session;
@@ -831,10 +835,10 @@ document.addEventListener("click", (event) => {
         state.session = {mode:"assessment",chapterIndex:s.chapterIndex,from:state.from,to:state.to,questions:assessmentQuestions(s.chapterIndex,state.to),index:0,correct:0,feedback:null};
         save(); view="round"; render(); break;
       } {
-      const { mode, lessonId } = s;
+      const { mode, lessonId, listen } = s;
       state.session = null;
       if (mode === "lesson") startLesson(lessonId);
-      else startGame(mode);
+      else startGame(listen ? "listening" : mode);
       break;
     }
     case "restore-progress":
