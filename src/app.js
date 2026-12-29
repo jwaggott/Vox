@@ -658,7 +658,7 @@ document.addEventListener("keydown", (event) => {
     if (option && !option.disabled) { event.preventDefault(); option.click(); }
     return;
   }
-  if (event.key !== "Enter" || event.shiftKey || target?.dataset?.accent) return;
+  if (event.key !== "Enter" || event.shiftKey || target?.dataset?.accent || (target instanceof Element && target.closest("summary"))) return;
   if (editing && target.id !== "typed-answer") return;
   const continueButton = document.querySelector('[data-action="next-question"]');
   if (session.feedback && continueButton) {

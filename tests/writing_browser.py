@@ -23,7 +23,9 @@ with sync_playwright() as p:
  seed('assessment','fr','nice-meeting')
  field=page.locator('#typed-answer');assert field.get_attribute('lang')=='fr'
  field.fill('EnchantX');field.evaluate('(node)=>node.setSelectionRange(7,8)')
- page.get_by_text('Add an accent',exact=True).click()
+ disclosure=page.get_by_text('Add an accent',exact=True);disclosure.focus();disclosure.press('Enter')
+ assert page.locator('.answer-feedback').count()==0
+ assert page.locator('.accent-picker').get_attribute('open') is not None
  key=page.get_by_role('button',name='é',exact=True);key.focus();key.press('Enter')
  assert field.input_value()=='Enchanté'
  assert page.locator('.answer-feedback').count()==0
