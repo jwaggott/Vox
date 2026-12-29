@@ -24,3 +24,18 @@ export const verbCourses = {
 export function verbAnswerMatches(answer, expected) {
  return answer.trim().normalize('NFC').toLocaleLowerCase() === expected.normalize('NFC').toLocaleLowerCase();
 }
+
+export function restoreVerbPractice(saved, language) {
+ const data=verbCourses[language];
+ if (!data || !saved || saved.language!==language || !Array.isArray(saved.items) || saved.items.length<1 || saved.items.length>10) return null;
+ const items=[];
+ for (const item of saved.items) {
+  if (!item || !data.verbs.some(([verb,,forms])=>verb===item.verb && forms.some((answer,index)=>answer===item.answer && data.subjects[index]===item.subject))) return null;
+  items.push({verb:item.verb,answer:item.answer,subject:item.subject});
+ }
+ if (new Set(items.map(item=>JSON.stringify([item.verb,item.subject]))).size!==items.length) return null;
+ const feedback=saved.feedback;
+ if (!Number.isInteger(saved.index) || saved.index<0 || saved.index>items.length || !Number.isInteger(saved.correct) || saved.correct<0 || saved.correct>Math.min(items.length,saved.index+(feedback?1:0)) || feedback && (typeof feedback.ok!=='boolean'||saved.index===items.length)) return null;
+ const missed=Array.isArray(saved.missed)?[...new Set(saved.missed.filter(index=>Number.isInteger(index)&&index>=0&&index<items.length&&index<=saved.index))]:[];
+ return {language,items,index:saved.index,correct:saved.correct,feedback:feedback?{ok:feedback.ok}:null,missed};
+}

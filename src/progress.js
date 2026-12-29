@@ -1,3 +1,4 @@
+import {restoreVerbPractice} from "./verbs.js";
 import { lessons, chapters, words, pairKey } from "./course.js";
 export const STORAGE_KEY = "vox-progress-v1";
 export function freshState() {
@@ -207,6 +208,7 @@ export function restore(raw) {
       if (item && Number.isInteger(item.streak) && item.streak>=0 && item.streak<=5 && /^\d{4}-\d{2}-\d{2}$/.test(item.due) && dayKey(new Date(item.due+'T12:00:00'))===item.due) retention[word.id]={streak:item.streak,due:item.due};
     }
     clean.courses[key] = {completed};
+    if (Object.hasOwn(value||{},"verbPractice")) clean.courses[key].verbPractice=restoreVerbPractice(value.verbPractice,key.slice(3));
     if (Object.keys(retention).length) clean.courses[key].retention=retention;
     if (Object.keys(assessments).length) clean.courses[key].assessments = assessments;
     if (Object.keys(review).length) clean.courses[key].review = review;

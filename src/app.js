@@ -1,7 +1,7 @@
 import { validSession } from "./sessions.js";
 import { speakText } from "./speech.js";
 import { chapterReady, assessmentQuestions } from "./assessments.js";
-import { verbCourses, verbAnswerMatches } from "./verbs.js";
+import { verbCourses, verbAnswerMatches, restoreVerbPractice } from "./verbs.js";
 import { AccountController } from "./account-controller.js";
 import {
   languages,
@@ -215,28 +215,29 @@ function home() {
   return `<section class="dashboard"><h1 class="dashboard-title">Ready for a conversation?</h1><div class="dashboard-top"><section class="welcome-panel"><div><p class="section-kicker">${languages[state.to].name} · Unit ${next.unit + 1}</p><h2>${e(current.title)}</h2><p>${e(current.description)}</p>${state.session ? '<button class="primary" data-action="resume">Resume your round →</button>' : `<button class="primary" data-lesson="${next.id}">Start lesson →</button>`}</div><div class="mascot-scene">${mascot()}<span class="hello-bubble" lang="${state.to}">${e(units[0].words[0][state.to])}!</span></div></section>${challenge()}</div>${pendingReview.length ? `<section class="review-invitation"><div><h2>${mistakes.length ? "Make these words stick" : "Time for a quick review"}</h2><p>${mistakes.length ? mistakes.length+" expressions from earlier mistakes. " : ""}${due.length ? due.length+" expressions are due for another look. " : ""}Practise writing them from memory.</p></div><button class="secondary" data-action="start-review">${mistakes.length ? "Review mistakes" : "Review due words"}</button></section>` : ''}<section class="journey" aria-label="Language learning path">${chapters.map((unit, index) => `<section class="journey-unit ${unit.units.includes(next.unit) ? 'journey-current' : ''}"><div class="journey-heading"><span>Chapter ${index + 1}</span><h2>${e(unit.title)}</h2><p>${e(unit.goal)}</p></div><div class="journey-stops">${lessons.filter(l => unit.units.includes(l.unit)).map(l => lessonCard(l, lessons.indexOf(l))).join('')}</div><div class="chapter-check"><p>${course(state).assessments?.[index] ? 'Chapter check passed · '+course(state).assessments[index].best+'/12 best' : 'Check what you remember with 12 mixed questions. Pass with at least 10 correct.'}</p><button class="secondary" data-chapter-check="${index}" ${chapterReady(course(state).completed,index)?'':'disabled'}>${chapterReady(course(state).completed,index)?'Take chapter check':'Complete chapter lessons first'}</button></div></section>`).join('')}</section><section class="practice-section"><h2>Practise your way</h2><div class="practice-cards"><button data-game="pairs" class="practice-card"><span><strong>Word pairs</strong><small>Match words with their meaning.</small></span><span class="tile-art" aria-hidden="true">hola <i>hello</i></span></button><button data-game="sentence" class="practice-card"><span><strong>Sentence studio</strong><small>Put useful phrases together.</small></span><span class="tile-art" aria-hidden="true">Me <i>llamo</i> Alex</span></button></div></section><details class="course-note"><summary>About this course</summary><p>An expanding collection of ${words.length} words and expressions. Past-tense examples include masculine forms. Course completion measures this material, rather than a certified proficiency level. Audio uses available browser voices.</p></details></section>`;
 }
 let verbRound = null;
-let verbStorageKey = "";
 let verbSaveWarning = "";
 function saveVerbRound() {
- try { localStorage.setItem(verbStorageKey, JSON.stringify(verbRound)); verbSaveWarning = ""; }
- catch { verbSaveWarning = "Practice could not be saved. Keep this tab open to finish the round."; }
+ course(state).verbPractice=verbRound;
+ verbSaveWarning=save()?"":"Practice could not be saved. Keep this tab open to finish the round.";
 }
-function restoreVerbRound(data) {
- const key = account.key + "-verbs-" + state.from + "-" + state.to;
- if (verbStorageKey === key) return;
- verbStorageKey = key; verbRound = null;
+function restoreVerbRound() {
+ const current=course(state);
+ if (Object.hasOwn(current,'verbPractice')) {
+  verbRound=current.verbPractice;
+  return;
+ }
+ verbRound=null;
+ // Older releases stored practice separately. Preserve it and migrate only this
+ // account's current language pair into the normal, revision-protected save.
  try {
-  const saved = JSON.parse(localStorage.getItem(key) || "null");
-  const validItems = saved?.items?.every(item => data.verbs.some(([verb, , forms]) => verb === item.verb && forms.some((answer, index) => answer === item.answer && data.subjects[index] === item.subject)));
-  if (saved?.language === state.to && saved.items.length > 0 && saved.items.length <= 10 && validItems && Number.isInteger(saved.index) && saved.index >= 0 && saved.index <= 10 && Number.isInteger(saved.correct) && saved.correct >= 0 && saved.correct <= saved.index + (saved.feedback ? 1 : 0) && (!saved.feedback || typeof saved.feedback.ok === "boolean")) {
-   verbRound = saved;
-   verbRound.missed = Array.isArray(saved.missed) ? [...new Set(saved.missed.filter(index => Number.isInteger(index) && index >= 0 && index < saved.items.length && index <= saved.index))] : [];
-  }
- } catch { verbRound = null; }
+  const legacyKey=account.key+'-verbs-'+state.from+'-'+state.to;
+  const legacy=restoreVerbPractice(JSON.parse(localStorage.getItem(legacyKey)||'null'),state.to);
+  if (legacy) {verbRound=legacy;saveVerbRound();}
+ } catch {}
 }
 function verbsPage() {
   const data = verbCourses[state.to];
-  restoreVerbRound(data);
+  restoreVerbRound();
   if (verbRound?.language !== state.to) verbRound = null;
   const question = verbRound?.items[verbRound.index];
   return `<section class="intro-card verb-page"><h1>${data.title}</h1>${verbSaveWarning ? `<p role="status">${verbSaveWarning}</p>` : ""}<p>${data.lesson}</p>${!verbRound ? `<div class="verb-tables">${data.verbs.map(([verb, meaning, forms]) => `<details><summary>${verb} · ${meaning}</summary><table><thead><tr><th>Subject</th><th>Verb form</th></tr></thead><tbody>${forms.map((form, i) => `<tr><td>${data.subjects[i]}</td><td lang="${state.to}">${form} ${speakButton(form, state.to)}</td></tr>`).join('')}</tbody></table></details>`).join('')}</div><button class="primary" data-verb-action="start">Practise conjugations</button>` : !question ? `<h2>${verbRound.correct} of ${verbRound.items.length} correct</h2>${verbRound.missed?.length ? `<h3>Practise these forms again</h3><ul class="missed-verbs">${verbRound.missed.map(index => {const item=verbRound.items[index];return `<li>${item.subject} · ${item.verb} → <strong lang="${state.to}">${item.answer}</strong> ${speakButton(item.answer,state.to)}</li>`;}).join('')}</ul><button class="primary" data-verb-action="retry">Retry missed forms</button>` : '<p>Every form was correct. Try another round to practise different subjects.</p>'}<button class="primary" data-verb-action="review">Back to the lesson</button>` : `<p>Question ${verbRound.index + 1} of ${verbRound.items.length}</p><h2>${question.subject} · ${question.verb}</h2><p>Type only the conjugated verb. Include the correct accents.</p><form id="verb-form"><label for="verb-answer">Verb form</label><input id="verb-answer" name="verb-answer" autocomplete="off" spellcheck="false" required ${verbRound.feedback ? 'disabled' : ''}><button class="primary" ${verbRound.feedback ? 'disabled' : ''}>Check answer</button></form>${verbRound.feedback ? `<div role="status"><h3>${verbRound.feedback.ok ? 'Correct' : 'Keep practising'}</h3><p>${question.subject} → <strong lang="${state.to}">${question.answer}</strong></p><button class="primary" data-verb-action="next">Continue</button></div>` : ''}`}</section>`;

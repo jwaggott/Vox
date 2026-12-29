@@ -74,10 +74,21 @@ with sync_playwright() as p:
  page.locator('[data-action="finish-round"]').click()
  wait_for_js(page,"document.querySelector('#sync-label')?.textContent.includes('Synced')")
  assert rows[ALICE]['data']['courses']['en-es']['completed']['greetings-0']
+ page.locator('[data-nav="verbs"]').first.click();page.get_by_role('button',name='Practise conjugations',exact=True).click()
+ verb=snapshot(page,ALICE)['courses']['en-es']['verbPractice']['items'][0]
+ page.get_by_label('Verb form',exact=True).fill(verb['answer']);page.locator('#verb-form button').click()
+ wait_for_js(page,"document.querySelector('#sync-label')?.textContent.includes('Synced')")
+ assert rows[ALICE]['data']['courses']['en-es']['verbPractice']['feedback']['ok']
+ page.locator('[data-nav="learn"]').first.click()
  print('Account A: explicit guest choice, completed lesson and cloud save passed.',flush=True)
  phone,phone_errors=device(390);login(phone,'alice@example.test');phone.locator('.welcome-panel').wait_for()
  assert snapshot(phone,ALICE)['courses']==rows[ALICE]['data']['courses']
  assert not phone.locator('.lesson').nth(1).is_disabled()
+ phone.locator('[data-nav="verbs"]').first.click()
+ assert phone.get_by_role('heading',name=verb['subject']+' · '+verb['verb'],exact=True).is_visible()
+ assert phone.get_by_role('heading',name='Correct',exact=True).is_visible()
+ phone.locator('[data-nav="learn"]').first.click()
+
  other,other_errors=device(320);login(other,'bob@example.test');other.locator('.welcome-panel').wait_for()
  assert not snapshot(other,BOB)['courses'];assert other.locator('.lesson').nth(1).is_disabled()
  assert other.evaluate('(key)=>localStorage.getItem(key)',key(ALICE)) is None
