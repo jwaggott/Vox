@@ -1,5 +1,8 @@
 name: Check Vox
 on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: vox-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -35,16 +38,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: python -m pip install playwright==1.62.0
-      - run: python -m playwright install --with-deps chromium
-      - name: Select the installed test browser
-        run: |
-          python - <<'PYTHON'
-          import os
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as p:
-              with open(os.environ['GITHUB_ENV'], 'a') as env:
-                  env.write('CHROMIUM_PATH=' + p.chromium.executable_path + '\n')
-          PYTHON
+      - name: Select the test browser
+        run: python scripts/ci-browser.py
       - name: Run learner journeys in Chromium
         run: |
           node server.js > /tmp/vox-browser-server.log 2>&1 &
