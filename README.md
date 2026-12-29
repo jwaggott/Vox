@@ -62,6 +62,7 @@ python tests/retention_browser.py
 python tests/verbs_browser.py
 python tests/listening_browser.py
 python tests/assessments_browser.py
+python tests/placement_browser.py
 python tests/browser.py
 python tests/edge_browser.py
 python tests/quickfire_date.py
@@ -83,3 +84,7 @@ Correct target-language writing schedules another retrieval after 1, 3, 7, 14 an
 Conjugation practice uses the main revision-protected progress document, including backups and configured account sync. Existing per-account, per-language practice is migrated when the learner opens Verbs. Migration retains the old local copy; resetting a practice round is stored explicitly so it does not return on the next visit.
 
 Listening Studio is an untimed Sentence Studio variation. It uses device speech for a target-language sentence and asks learners to rebuild it from tiles. Transcript fallback, saved tile selections and replay are supported; no audio service or subscription is required.
+
+### Chapter placement
+
+The first unfinished chapter offers an optional 12-question written placement check. Eleven correct answers opens the next chapter; placement is recorded separately from completed lessons and earns no round XP. Checks proceed in chapter order, and lessons remain available for practice. This samples the app’s taught material and does not certify a CEFR level. Failed answers enter the normal mistake-review queue.

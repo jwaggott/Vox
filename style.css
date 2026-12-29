@@ -1983,3 +1983,7 @@ body { background: #faf7ef; color: var(--ink); }
 
 .listening-art { background: #e0eef0; }
 .listening-art span { color: #124b3e; display: grid; place-items: center; }
+
+.placement-offer { margin-top: 16px; max-width: 640px; }
+.placement-offer p { line-height: 1.6; }
+.lesson.placed { border-style: dashed; }

@@ -85,14 +85,19 @@ export function dueReviewWords(state, date = dayKey()) {
 export function practiceWords(state, date = dayKey()) {
   return [...reviewWords(state),...dueReviewWords(state,date)];
 }
+export function placedChapter(state,index) { return Boolean(chapters[index] && course(state).placements?.[index]); }
+export function lessonPlaced(state,lesson) { return Boolean(lesson && placedChapter(state,chapters.findIndex(chapter=>chapter.units.includes(lesson.unit)))); }
+export function chapterSatisfied(state,index) {
+ const chapter=chapters[index];
+ return Boolean(chapter) && (placedChapter(state,index) || lessons.filter(lesson=>chapter.units.includes(lesson.unit)).every(lesson=>course(state).completed[lesson.id]));
+}
+export function nextPlacementChapter(state) { return chapters.findIndex((chapter,index)=>!chapterSatisfied(state,index)); }
 export function unlocked(state, index) {
-  return (
-    index === 0 || Boolean(course(state).completed[lessons[index - 1]?.id])
-  );
+ return index===0 || lessonPlaced(state,lessons[index]) || lessonPlaced(state,lessons[index-1]) || Boolean(course(state).completed[lessons[index-1]?.id]);
 }
 export function nextLesson(state) {
-  const p = course(state);
-  return lessons.find((l) => !p.completed[l.id]) || null;
+ const p=course(state);
+ return lessons.find(lesson=>!p.completed[lesson.id]&&!lessonPlaced(state,lesson)) || null;
 }
 export function poolUnit(state) {
   const next = nextLesson(state);
@@ -125,7 +130,7 @@ export function completionDay({ mode, endAt }, now = new Date()) {
 }
 export function finish(
   state,
-  { mode, lessonId, chapterIndex, correct, total, endAt, from = state.from, to = state.to },
+  { mode, lessonId, chapterIndex, placement = false, correct, total, endAt, from = state.from, to = state.to },
   key = completionDay({ mode, endAt }),
 ) {
   const d = daily(state, key);
@@ -134,6 +139,7 @@ export function finish(
       ? correct / total >= 0.8
       : correct >= (mode === "quickfire" ? 3 : 1);
   if (mode === "assessment" && (!Number.isInteger(chapterIndex) || !chapters[chapterIndex] || total !== 12 || !Number.isInteger(correct) || correct < 0 || correct > total)) passed = false;
+  if (placement && (mode!=="assessment" || correct<11 || chapterIndex!==nextPlacementChapter({...state,from,to}) && !placedChapter({...state,from,to},chapterIndex))) passed=false;
   let xp = 0,
     newLesson = false;
   if (mode === "lesson" && passed) {
@@ -146,9 +152,14 @@ export function finish(
     xp = newLesson ? 20 + (correct === total ? 10 : 0) : 5;
   } else if (mode === "assessment" && passed && chapters[chapterIndex] && total === 12) {
     const c = (state.courses[pairKey(from,to)] ??= {completed:{}});
-    c.assessments ??= {};
-    xp = c.assessments[chapterIndex] ? 0 : 20;
-    c.assessments[chapterIndex] = {best:Math.max(c.assessments[chapterIndex]?.best || 0,correct),total:12};
+    if (placement) {
+      c.placements ??= {};
+      c.placements[chapterIndex]={best:Math.max(c.placements[chapterIndex]?.best||0,correct),total:12};
+    } else {
+      c.assessments ??= {};
+      xp = c.assessments[chapterIndex] ? 0 : 20;
+      c.assessments[chapterIndex] = {best:Math.max(c.assessments[chapterIndex]?.best || 0,correct),total:12};
+    }
   } else if (mode !== "lesson" && mode !== "assessment" && mode !== "review" && passed)
     xp = mode === "quickfire" ? Math.min(20, correct * 2) : 10;
   if (passed) {
@@ -197,6 +208,11 @@ export function restore(raw) {
       const item=value?.assessments?.[index];
       if(item?.total===12 && Number.isInteger(item.best) && item.best>=10 && item.best<=12)assessments[index]={best:item.best,total:12};
     });
+    const placements={};
+    chapters.forEach((chapter,index)=>{
+      const item=value?.placements?.[index];
+      if(item?.total===12 && Number.isInteger(item.best) && item.best>=11 && item.best<=12)placements[index]={best:item.best,total:12};
+    });
     const review = {};
     for (const word of words) {
       const item = value?.review?.[word.id];
@@ -210,6 +226,7 @@ export function restore(raw) {
     clean.courses[key] = {completed};
     if (Object.hasOwn(value||{},"verbPractice")) clean.courses[key].verbPractice=restoreVerbPractice(value.verbPractice,key.slice(3));
     if (Object.keys(retention).length) clean.courses[key].retention=retention;
+    if (Object.keys(placements).length) clean.courses[key].placements=placements;
     if (Object.keys(assessments).length) clean.courses[key].assessments = assessments;
     if (Object.keys(review).length) clean.courses[key].review = review;
   }
