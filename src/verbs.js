@@ -39,3 +39,33 @@ export function restoreVerbPractice(saved, language) {
  const missed=Array.isArray(saved.missed)?[...new Set(saved.missed.filter(index=>Number.isInteger(index)&&index>=0&&index<items.length&&index<=saved.index))]:[];
  return {language,items,index:saved.index,correct:saved.correct,feedback:feedback?{ok:feedback.ok}:null,missed};
 }
+
+const verbGuidance = {
+ es: {
+  hablar:'Remove -ar to get habl-. The endings in this set are -o, -as, -a, -amos and -an: yo hablo, tú hablas. Usted uses habla; ustedes uses hablan.',
+  comer:'Remove -er to get com-. Add -o, -es, -e, -emos or -en: yo como, nosotros comemos. Keep the -e- in the nosotros ending.',
+  vivir:'Remove -ir to get viv-. Add -o, -es, -e, -imos or -en. Nosotros vivimos uses -imos, unlike comemos with -emos.',
+  ser:'Ser is irregular: soy, eres, es, somos, son. Learn each form with its subject instead of applying the regular -er endings.',
+  tener:'Tener changes in several forms: tengo, tienes, tiene, tenemos, tienen. Nosotros tenemos keeps the e; the other forms here have a stem change or irregular yo form.',
+ },
+ fr: {
+  parler:'Remove -er to get parl-. Add -e, -es, -e, -ons, -ez or -ent. Je parle, tu parles and ils parlent have different spellings even though the verb forms sound alike.',
+  aimer:'Aimer follows the regular -er endings. Before a vowel, je becomes j’: j’aime. Nous aimons and vous aimez use the -ons and -ez endings.',
+  finir:'Finir follows the regular -ir pattern with -iss- in the plural: finis, finis, finit, finissons, finissez, finissent. This pattern does not apply to every verb ending in -ir.',
+  être:'Être is irregular: suis, es, est, sommes, êtes, sont. Keep the circumflex in vous êtes. Learn these forms with their subjects.',
+  avoir:'Avoir is irregular: ai, as, a, avons, avez, ont. Je becomes j’ before ai: j’ai. Ils ont and ils sont belong to different verbs.',
+ },
+ en: {
+  speak:'Use speak for I, you, we and they; use speaks for he, she and it. After does or doesn’t, use the base form speak.',
+  eat:'In the present simple, use eat for I, you, we and they; use eats for he, she and it. Its irregular past form is outside this practice.',
+  live:'Use live for I, you, we and they; use lives for he, she and it. Add -s to the base form for this third-person singular.',
+  be:'Be is irregular: I am, you are, he/she/it is, we are, they are. Its questions and negatives do not use do or does.',
+  have:'Use have for I, you, we and they; use has for he, she and it. After does or doesn’t, return to have: does she have?',
+ },
+};
+export function verbTeaching(language, verb) { return verbGuidance[language]?.[verb] || ''; }
+export function verbPracticeItems(language, focus='') {
+ const data=verbCourses[language];
+ if (!data) return [];
+ return data.verbs.filter(([verb])=>!focus||verb===focus).flatMap(([verb,,forms])=>forms.map((answer,index)=>({verb,answer,subject:data.subjects[index]})));
+}

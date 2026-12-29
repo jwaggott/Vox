@@ -33,6 +33,12 @@ with sync_playwright() as p:
  other.get_by_role('button',name='Back to the lesson',exact=True).click();other.reload();other.locator('[data-nav="verbs"]').first.click()
  assert other.get_by_role('button',name='Practise conjugations',exact=True).is_visible()
  assert other.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1')).courses['en-es'].verbPractice===null")
+ other.get_by_label('Practice focus',exact=True).select_option('tener')
+ other.get_by_role('button',name='Practise conjugations',exact=True).click()
+ focused=other.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1')).courses['en-es'].verbPractice")
+ assert len(focused['items'])==5 and all(item['verb']=='tener' for item in focused['items'])
+ other.get_by_label('Verb form',exact=True).fill('wrong');other.locator('#verb-form button').click()
+ assert other.get_by_text('Tener changes in several forms:',exact=False).is_visible()
  assert other.evaluate('document.documentElement.scrollWidth<=innerWidth')
  assert not errors,errors
  b.close();print('PASS: legacy conjugation migration, feedback resume, focused retries, backup transfer, explicit reset and mobile layout')
