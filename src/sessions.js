@@ -77,3 +77,10 @@ function validSentenceBank(s) {
     s.bank.every(tile => Number.isInteger(tile?.id) && tile.id >= 0 && tile.id < expected.length && tile.text === expected[tile.id]) &&
     unique(s.picked) && s.picked.every(id => s.bank.some(tile => tile.id === id));
 }
+
+// Use recorded answers only; older rounds without responses keep their existing result.
+export function missedRoundWords(session){
+ if(!session||!['lesson','assessment','review'].includes(session.mode)||!Array.isArray(session.questions))return [];
+ const missed=new Set(session.questions.filter((q,index)=>session.responses?.[index]===false).map(q=>q.word));
+ return words.filter(word=>missed.has(word.id));
+}

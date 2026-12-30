@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validSession} from '../src/sessions.js';
+import {validSession,missedRoundWords} from '../src/sessions.js';
 import {lessons,questions,words,sentences} from '../src/course.js';
 function session(){return {mode:'lesson',lessonId:lessons[0].id,from:'en',to:'es',index:0,correct:0,questions:questions(lessons[0],'en','es'),feedback:null};}
 test('legitimate earlier lesson sessions and interrupted answers remain restorable',()=>{
@@ -42,4 +42,13 @@ test('written sentence drafts are bounded, language-safe and compatible with old
  const written={...legacy,write:true,answer:'A partial draft'};
  assert.equal(validSession(written),true);
  for(const changed of [{write:'yes'},{listen:true},{answer:{}},{answer:'x'.repeat(501)},{responses:'invalid'},{responses:[true]},{responses:{3:true}},{responses:{0:'yes'}}])assert.equal(validSession({...written,...changed}),false);
+});
+
+test('targeted review uses actual missed answers once per word and supports older rounds',()=>{
+ const s=session();s.responses={0:false,1:true,2:false,3:false};
+ const ids=new Set(s.questions.filter((q,i)=>s.responses[i]===false).map(q=>q.word));
+ assert.deepEqual(new Set(missedRoundWords(s).map(w=>w.id)),ids);
+ assert.equal(missedRoundWords({...s,responses:undefined}).length,0);
+ assert.equal(missedRoundWords({...s,mode:'sentence'}).length,0);
+ assert(validSession(s));
 });
