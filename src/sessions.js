@@ -9,6 +9,7 @@ export function validSession(s) {
     if (["lesson", "assessment", "review"].includes(s.mode))
       return (
         (s.mode === "review" ? true : s.mode === "assessment" ? Number.isInteger(s.chapterIndex) && chapters[s.chapterIndex] : lessons.some((l) => l.id === s.lessonId)) &&
+        (s.answer===undefined||typeof s.answer==='string'&&s.answer.length<=300) &&
         (s.placement===undefined || typeof s.placement==='boolean') &&
         (!s.placement || s.mode==='assessment' && new Set(s.questions?.map(q=>q.word)).size===12 && s.questions.every(q=>q.type==='type' && q.produce===true && chapters[s.chapterIndex].units.includes(words.find(word=>word.id===q.word)?.unit))) &&
         Array.isArray(s.questions) &&

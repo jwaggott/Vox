@@ -52,3 +52,8 @@ test('targeted review uses actual missed answers once per word and supports olde
  assert.equal(missedRoundWords({...s,mode:'sentence'}).length,0);
  assert(validSession(s));
 });
+
+test('quiz drafts are bounded and old rounds without drafts remain valid',()=>{
+ const s=session();assert(validSession(s));assert(validSession({...s,answer:'Enchanté'}));
+ assert(!validSession({...s,answer:{text:'hola'}}));assert(!validSession({...s,answer:'x'.repeat(301)}));
+});

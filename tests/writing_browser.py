@@ -13,7 +13,11 @@ with sync_playwright() as p:
    localStorage.setItem(p.STORAGE_KEY,JSON.stringify(s));
   }''',{'mode':mode,'target':target,'word':word});page.reload();page.locator('#typed-answer').wait_for()
  yes=page.evaluate("async()=>(await import('./src/course.js')).words.find(w=>w.id==='yes').id")
- seed('lesson','es',yes);page.locator('#typed-answer').fill('si');page.locator('.check-answer').click()
+ seed('lesson','es',yes)
+ page.locator('#typed-answer').fill('si');page.reload();page.locator('#typed-answer').wait_for()
+ assert page.locator('#typed-answer').input_value()=='si'
+ assert page.locator('.answer-feedback').count()==0
+ page.locator('#typed-answer').fill('si');page.locator('.check-answer').click()
  assert page.locator('.answer-feedback.correct').count()==1
  assert 'Check the accents' in page.locator('.answer-feedback').inner_text()
  seed('assessment','es',yes);assert 'Include the accents' in page.locator('.answer-direction').inner_text()
@@ -28,11 +32,18 @@ with sync_playwright() as p:
  assert page.locator('.accent-picker').get_attribute('open') is not None
  key=page.get_by_role('button',name='é',exact=True);key.focus();key.press('Enter')
  assert field.input_value()=='Enchanté'
- assert page.locator('.answer-feedback').count()==0
  assert field.evaluate('(node)=>node===document.activeElement')
+ page.reload();field=page.locator('#typed-answer');field.wait_for();assert field.input_value()=='Enchanté'
+ assert page.locator('.answer-feedback').count()==0
+ field.focus()
  field.press('Enter');assert page.locator('.answer-feedback.correct').count()==1
  seed('lesson','en',yes)
  assert page.locator('.accent-picker').count()==0
+ assert page.locator('#typed-answer').get_attribute('maxlength')=='300'
+ page.evaluate("(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='vox-progress-v1')throw new DOMException('Full','QuotaExceededError');return original.call(this,key,value)}})()")
+ page.locator('#typed-answer').fill('Draft retained')
+ assert 'could not save' in page.locator('#quiz-draft-status').inner_text()
+ assert page.locator('#typed-answer').input_value()=='Draft retained'
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  assert not errors,errors
  b.close();print('PASS: beginner accent correction, strict checks, accepted spelling, selection replacement, Enter activation, input language and mobile layout')

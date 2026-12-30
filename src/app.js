@@ -445,7 +445,7 @@ function quiz(s) {
     choiceLanguage = q.listen ? s.from : s.to;
   return `${roundHeader(s.mode === "assessment" ? (s.placement ? "Placement check" : "Chapter check") : s.mode === "review" ? "Mistake review" : s.mode === "lesson" ? "Lesson" : "Quickfire", s.index, ["lesson", "assessment", "review"].includes(s.mode) ? s.questions.length : 0)}<section class="exercise"><span class="exercise-type">${q.listen ? "Listening practice" : typed ? "Written recall" : "Choose a response"}</span><h1>${q.listen ? "Listen and choose the meaning." : q.context ? e(q.context) : typed && q.produce ? "Write it from memory." : typed ? "What does this mean?" : "How do you say this?"}</h1>${q.listen ? `<div class="listening-prompt">${speakButton(w[s.to],s.to)}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(w[s.to])}</p></details></div>` : q.context ? "" : `<div class="question-word"><span lang="${typed && !q.produce ? s.to : s.from}">${e(w[typed && !q.produce ? s.to : s.from])}</span>${speakButton(w[typed && !q.produce ? s.to : s.from], typed && !q.produce ? s.to : s.from)}</div>`}<p class="answer-direction">Answer in ${languages[q.listen ? s.from : typed && !q.produce ? s.from : s.to].name}.${typed&&s.mode==='assessment'?' Include the accents.':''}</p><form id="answer-form">${
     typed
-      ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" placeholder="Type your answer…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}" lang="${q.produce ? s.to : s.from}">${!s.feedback?accentPicker(q.produce ? s.to : s.from,"typed-answer"):""}`
+      ? `<label class="sr-only" for="typed-answer">Your answer in ${languages[q.produce ? s.to : s.from].name}</label><input id="typed-answer" name="answer" maxlength="300" placeholder="Type your answer…" autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback ? "disabled" : ""} value="${e(s.answer || "")}" lang="${q.produce ? s.to : s.from}">${!s.feedback?accentPicker(q.produce ? s.to : s.from,"typed-answer"):""}<p id="quiz-draft-status" class="small" role="status"></p>`
       : `<div class="answer-options">${q.options
           .map((id, i) => {
             const opt = words.find((w) => w.id === id);
@@ -695,6 +695,12 @@ document.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!blocked && !account.locked) checkQuiz(event.target);
   }
+});
+document.addEventListener('input',event=>{
+ if(event.target.id!=='typed-answer'||blocked||account.locked)return;
+ const s=state.session;if(!s||s.feedback||s.result||!['lesson','assessment','review'].includes(s.mode)||s.questions[s.index]?.type!=='type')return;
+ s.answer=event.target.value.slice(0,300);
+ if(!save()){const status=document.getElementById('quiz-draft-status');if(status)status.textContent=notice;}
 });
 document.addEventListener('input',event=>{
  if(event.target.id!=='sentence-writing-answer'||blocked||account.locked||state.session?.mode!=='sentence'||!state.session.write||state.session.feedback)return;
