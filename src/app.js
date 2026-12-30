@@ -1,4 +1,4 @@
-import {evaluateWriting,accentCharacters} from "./writing.js";
+import {evaluateWriting,evaluateSentenceWriting,accentCharacters} from "./writing.js";
 import { validSession } from "./sessions.js";
 import { speakText } from "./speech.js";
 import { assessmentQuestions, placementQuestions } from "./assessments.js";
@@ -14,7 +14,6 @@ import {
   lessons,
   sentences,
   pairKey,
-  normalize,
   shuffle,
   choices,
   questions,
@@ -287,7 +286,7 @@ function games() {
     [
       "sentence",
       "Sentence studio",
-      "Put the words in order and see how the language fits together.",
+      "Build with tiles, or write the whole sentence from memory.",
       "3 sentences · Untimed",
       "sentence-art",
     ],
@@ -302,7 +301,7 @@ function games() {
   ]
     .map(
       ([id, title, desc, detail, art]) =>
-        `<article class="game-card"><div class="game-art ${art}" aria-hidden="true">${id === "pairs" ? "<span>hola</span><span>hello</span>" : id === "sentence" ? "<span>I</span><span>like</span><span>words</span>" : id === "listening" ? '<span><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></span>' : "<span>45</span>"}</div><div class="game-info"><h2>${title}</h2><p>${desc}</p><small>${detail}</small><button class="primary" data-game="${id}">Play ${title.toLowerCase()} →</button></div></article>`,
+        `<article class="game-card"><div class="game-art ${art}" aria-hidden="true">${id === "pairs" ? "<span>hola</span><span>hello</span>" : id === "sentence" ? "<span>I</span><span>like</span><span>words</span>" : id === "listening" ? '<span><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></span>' : "<span>45</span>"}</div><div class="game-info"><h2>${title}</h2><p>${desc}</p><small>${detail}</small><button class="primary" data-game="${id}">Play ${title.toLowerCase()} →</button>${id==='sentence'?'<button class="secondary" data-game="writing">Write without tiles →</button><small>2 of 3 correct to complete a writing round</small>':''}</div></article>`,
     )
     .join(
       "",
@@ -378,12 +377,13 @@ function sentenceBank(s) {
       .map((text, id) => ({ text, id })),
   );
   s.picked = [];
+  s.answer = "";
   s.feedback = null;
 }
 function startGame(mode) {
   if (!replaceRound()) return;
-  const listening=mode==="listening";
-  if(listening)mode="sentence";
+  const listening=mode==="listening",writing=mode==="writing";
+  if(listening||writing)mode="sentence";
   const s = {
     mode,
     from: state.from,
@@ -403,6 +403,7 @@ function startGame(mode) {
   }
   if (mode === "sentence") {
     if(listening)s.listen=true;
+    if(writing)s.write=true;
     s.ids = shuffle(
       sentences
         .map((v, i) => ({ v, i }))
@@ -474,6 +475,7 @@ function matchGame(s) {
 }
 function sentenceGame(s) {
   const sentence = sentences[s.ids[s.index]];
+  if(s.write)return `${roundHeader('Sentence writing',s.index,3)}<section class="exercise"><h1>Write the sentence from memory.</h1><p class="sentence-prompt" lang="${s.from}">${e(sentence[s.from])}</p><p class="answer-direction">Write the taught sentence in ${languages[s.to].name}.</p><form id="sentence-writing-form"><label for="sentence-writing-answer">Your sentence in ${languages[s.to].name}</label><textarea id="sentence-writing-answer" name="answer" lang="${s.to}" rows="3" maxlength="500" required autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback?'disabled':''}>${e(s.answer||'')}</textarea>${!s.feedback?accentPicker(s.to,'sentence-writing-answer'):''}<p class="small">Your draft saves as you type. Enter checks it; Shift + Enter adds a line.</p><p id="sentence-draft-status" class="small" role="status"></p>${!s.feedback?'<button class="primary" type="submit">Check sentence</button>':''}</form>${feedbackPanel(s)}${s.feedback?speakButton(sentence[s.to],s.to):''}</section>`;
   return `${roundHeader(s.listen ? "Listening studio" : "Sentence studio", s.index, 3)}<section class="exercise"><h1>${s.listen ? "Listen, then build the sentence." : "Build the sentence."}</h1>${s.listen ? `<div class="listening-prompt">${speakButton(sentence[s.to],s.to)}${!state.sound||!("speechSynthesis" in window)?'<p>Device pronunciation is unavailable or switched off. Use the transcript to practise this sentence.</p>':''}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(sentence[s.to])}</p></details></div>` : `<p class="sentence-prompt" lang="${s.from}">${e(sentence[s.from])}</p>`}<p class="answer-direction">Arrange the words in ${languages[s.to].name}.</p><div class="sentence-answer" aria-label="Your sentence">${s.picked.map((id) => `<button data-unpick="${id}" ${s.feedback ? "disabled" : ""} lang="${s.to}">${e(s.bank.find((v) => v.id === id)?.text)}</button>`).join("") || "<span>Your words go here</span>"}</div><div class="word-bank" aria-label="Available words">${s.bank.map(({ id, text }) => `<button data-pick="${id}" ${s.picked.includes(id) || s.feedback ? "disabled" : ""} lang="${s.to}">${e(text)}</button>`).join("")}</div>${!s.feedback ? '<button class="primary" data-action="check-sentence" ' + (s.picked.length !== s.bank.length ? "disabled" : "") + ">Check sentence</button>" : ""}${feedbackPanel(s)}</section>`;
 }
 function completeRound() {
@@ -505,7 +507,7 @@ function assessmentFeedback(s) {
 }
 function resultScreen(s) {
   const r = s.result;
-  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "assessment" ? (s.placement ? " · Eleven of twelve opens the next chapter." : " · Ten of twelve passes this chapter check.") : s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}${assessmentFeedback(s)}<div class="result-actions"><button class="primary" data-action="finish-round">${["lesson", "assessment", "review"].includes(s.mode) ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
+  return `<section class="round-result">${mascot(140)}<p class="section-kicker">${r.passed ? "Round complete" : "Practice makes progress"}</p><h1>${r.passed ? (r.newLesson ? "A new lesson, learned." : "Nicely played.") : "Give it another go."}</h1><p>${r.correct} of ${r.total} correct${s.mode === "assessment" ? (s.placement ? " · Eleven of twelve opens the next chapter." : " · Ten of twelve passes this chapter check.") : s.mode === "lesson" ? " · Five out of six completes a lesson." : s.mode === "quickfire" ? " · Three correct answers completes Quickfire." : s.write ? " · Two correct sentences complete a writing round." : "."}</p><div class="result-rewards"><span>+${r.xp} XP <small>round reward</small></span><span>${streak(state).current} <small>day streak</small></span></div>${!r.passed ? '<p class="small">Your correct answers still count toward today’s challenge. There’s no limit on retries.</p>' : ""}${assessmentFeedback(s)}<div class="result-actions"><button class="primary" data-action="finish-round">${["lesson", "assessment", "review"].includes(s.mode) ? "Back to learning" : "Choose another game"} →</button><button class="secondary" data-action="replay">Play again</button></div></section>`;
 }
 function round() {
   const s = state.session;
@@ -617,6 +619,15 @@ function checkQuiz(form) {
   render(false);
   document.querySelector('[data-action="next-question"]')?.focus();
 }
+function checkSentence(answer){
+ const s=state.session;if(!s||s.mode!=='sentence'||s.feedback||s.result||!String(answer||'').trim())return;
+ const sentence=sentences[s.ids[s.index]],result=evaluateSentenceWriting(answer,sentence[s.to]);
+ if(result.correct){s.correct++;addCorrect(state);}
+ feedbackSound(result.correct);
+ s.responses??={};s.responses[s.index]=result.correct;
+ s.feedback={ok:result.correct,text:sentence[s.to]+' = '+sentence[s.from],note:(result.correction?'Meaning correct. Check the accents: “'+result.correction+'”. ':s.write&&!result.correct?'Try the taught sentence shown above. ':'')+lessonNote(sentence.unit,s.to)};
+ save();render(false);document.querySelector('[data-action="next-question"]')?.focus();
+}
 function nextQuestion() {
   const s = state.session;
   if (!s?.feedback || s.result) return;
@@ -650,8 +661,15 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || blocked || account.locked || view !== "round") return;
   const session = state.session;
-  if (!session || session.result || !["lesson", "assessment", "review", "quickfire"].includes(session.mode)) return;
   const target = event.target;
+  if(session?.mode==='sentence'&&session.write&&!session.result){
+    if(event.key!=='Enter'||event.shiftKey||target?.dataset?.accent||(target instanceof Element&&target.closest('summary')))return;
+    const next=document.querySelector('[data-action="next-question"]');
+    if(session.feedback&&next){event.preventDefault();next.click();return;}
+    const form=document.getElementById('sentence-writing-form');
+    if(form&&form.contains(target)){event.preventDefault();form.requestSubmit();}return;
+  }
+  if (!session || session.result || !["lesson", "assessment", "review", "quickfire"].includes(session.mode)) return;
   const editing = target instanceof Element && target.closest("input, textarea, select, [contenteditable]");
   if (/^[1-4]$/.test(event.key) && !editing && !session.feedback) {
     const option = document.querySelectorAll("#answer-form [data-option]")[Number(event.key) - 1];
@@ -677,6 +695,18 @@ document.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!blocked && !account.locked) checkQuiz(event.target);
   }
+});
+document.addEventListener('input',event=>{
+ if(event.target.id!=='sentence-writing-answer'||blocked||account.locked||state.session?.mode!=='sentence'||!state.session.write||state.session.feedback)return;
+ state.session.answer=event.target.value.slice(0,500);
+ if(!save()){
+  const status=document.getElementById('sentence-draft-status');
+  if(status&&!status.textContent)status.textContent='This draft could not be saved. Keep the page open.';
+ }
+});
+document.addEventListener('submit',event=>{
+ if(event.target.id!=='sentence-writing-form')return;event.preventDefault();
+ if(!blocked&&!account.locked&&state.session?.write)checkSentence(new FormData(event.target).get('answer'));
 });
 document.addEventListener("change", (event) => {
   if (blocked || account.locked) return;
@@ -716,7 +746,9 @@ document.addEventListener("click", (event) => {
     if (blocked || account.locked) return;
     const input=document.getElementById(b.dataset.writingInput);
     if (!input || input.disabled || !(accentCharacters[input.lang]||[]).includes(b.dataset.accent)) return;
-    input.setRangeText(b.dataset.accent,input.selectionStart??input.value.length,input.selectionEnd??input.value.length,'end');
+    const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;
+    if(input.maxLength>=0&&input.value.length-(end-start)+b.dataset.accent.length>input.maxLength)return;
+    input.setRangeText(b.dataset.accent,start,end,'end');
     input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return;
   }
   if (b.dataset.chapterCheck !== undefined) {
@@ -825,23 +857,7 @@ document.addEventListener("click", (event) => {
       break;
     case "check-sentence": {
       if (!s || s.feedback || s.picked.length !== s.bank.length) return;
-      const sentence = sentences[s.ids[s.index]],
-        answer = s.picked
-          .map((id) => s.bank.find((v) => v.id === id).text)
-          .join(" "),
-        ok = normalize(answer) === normalize(sentence[s.to]);
-      if (ok) {
-        s.correct++;
-        addCorrect(state);
-      }
-      s.feedback = {
-        ok,
-        text: sentence[s.to] + " = " + sentence[s.from],
-        note: lessonNote(sentence.unit, s.to),
-      };
-      save();
-      render(false);
-      document.querySelector('[data-action="next-question"]')?.focus();
+      checkSentence(s.picked.map(id=>s.bank.find(tile=>tile.id===id).text).join(' '));
       break;
     }
     case "finish-round": {
@@ -860,10 +876,10 @@ document.addEventListener("click", (event) => {
         state.session = {mode:"assessment",...(s.placement?{placement:true}:{}),chapterIndex:s.chapterIndex,from:state.from,to:state.to,questions:s.placement?placementQuestions(s.chapterIndex):assessmentQuestions(s.chapterIndex,state.to),index:0,correct:0,feedback:null};
         save(); view="round"; render(); break;
       } {
-      const { mode, lessonId, listen } = s;
+      const { mode, lessonId, listen, write } = s;
       state.session = null;
       if (mode === "lesson") startLesson(lessonId);
-      else startGame(listen ? "listening" : mode);
+      else startGame(write ? "writing" : listen ? "listening" : mode);
       break;
     }
     case "restore-progress":

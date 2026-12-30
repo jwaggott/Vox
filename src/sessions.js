@@ -44,6 +44,10 @@ export function validSession(s) {
         Array.isArray(s.ids) &&
         s.ids.length === 3 && unique(s.ids) &&
         (s.listen === undefined || typeof s.listen === "boolean") &&
+        (s.write === undefined || typeof s.write === "boolean") &&
+        !(s.listen && s.write) &&
+        (s.answer === undefined || typeof s.answer === "string" && s.answer.length <= 500) &&
+        (s.responses === undefined || s.responses && typeof s.responses === "object" && !Array.isArray(s.responses) && Object.entries(s.responses).every(([key,value])=>["0","1","2"].includes(key)&&typeof value==="boolean")) &&
         s.ids.every((i) => Number.isInteger(i) && sentences[i]) &&
         Array.isArray(s.bank) &&
         Array.isArray(s.picked) &&

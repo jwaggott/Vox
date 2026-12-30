@@ -178,3 +178,11 @@ test("an expired Quickfire round does not invent activity on the next visit", ()
  assert.equal(completionDay({mode:"quickfire",endAt},now),"2027-01-01");
  assert.equal(completionDay({mode:"lesson"},now),"2027-01-02");
 });
+
+test('written sentence rounds need two of three and never unlock a lesson',()=>{
+ const state=freshState();
+ assert.equal(finish(state,{mode:'sentence',write:true,correct:1,total:3}).passed,false);
+ assert.equal(finish(state,{mode:'sentence',write:true,correct:2,total:3}).xp,10);
+ assert.equal(finish(state,{mode:'sentence',write:true,correct:3,total:1}).passed,false);
+ assert.deepEqual(course(state).completed,{});
+});

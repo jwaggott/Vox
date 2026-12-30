@@ -61,6 +61,7 @@ python tests/review_browser.py
 python tests/retention_browser.py
 python tests/verbs_browser.py
 python tests/listening_browser.py
+python tests/sentence_writing_browser.py
 python tests/writing_browser.py
 python tests/assessments_browser.py
 python tests/placement_browser.py
@@ -99,3 +100,9 @@ Production JavaScript and CSS are minified while readable source files stay in t
 The account SDK is a separate dynamic chunk. With the public account configuration blank, guest startup does not fetch it. The static-build loading check verifies this boundary, the release manifest and a 150 KB main-script budget; the separate account tests still exercise the configured SDK path. This controls download size without claiming a measured improvement in real-user load time.
 
 The built app resolves account configuration relative to its page, including GitHub Pages subdirectories. Opening Sign in while the account service starts shows a loading state, then refreshes the account screen when ready. Finishing initialization does not redraw a guest lesson that is already in progress. The delayed-start regression runs against a simulated account configuration; it does not prove live signup.
+
+### Whole-sentence writing
+
+Play > Sentence studio > Write without tiles practises the same taught sentences without a word bank. Drafts save as you type and transfer through the normal progress backup. Enter checks the sentence, Shift + Enter adds a line, and the optional accent picker inserts at the cursor without submitting. Two correct sentences out of three complete the round and earn the existing 10 XP game reward; this does not unlock course lessons. Reloading a result does not award it again.
+
+The checker compares the taught sentence, with forgiving punctuation/case and specific accent feedback. It does not grade arbitrary paraphrases or claim to assess general writing proficiency. Existing tile and listening rounds remain compatible. The browser regression checks six directions, saved drafts, backup transfer, keyboard controls, replay and phone layouts; malformed draft/response fields are rejected on restore.

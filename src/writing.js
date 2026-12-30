@@ -7,3 +7,7 @@ export function evaluateWriting(answer,word,language,{strict=false}={}){
  const correction=matching.some(value=>spelling(value)===spelling(answer))?null:matching[0];
  return {correct:!strict||correction===null,correction};
 }
+export function evaluateSentenceWriting(answer,expected){
+ if(typeof expected!=='string'||!expected.trim()||normalize(answer)!==normalize(expected))return {correct:false,correction:null};
+ return {correct:true,correction:spelling(answer)===spelling(expected)?null:expected};
+}

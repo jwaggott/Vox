@@ -130,16 +130,17 @@ export function completionDay({ mode, endAt }, now = new Date()) {
 }
 export function finish(
   state,
-  { mode, lessonId, chapterIndex, placement = false, correct, total, endAt, from = state.from, to = state.to },
+  { mode, lessonId, chapterIndex, placement = false, write = false, correct, total, endAt, from = state.from, to = state.to },
   key = completionDay({ mode, endAt }),
 ) {
   const d = daily(state, key);
   let passed =
     ["lesson", "assessment", "review"].includes(mode)
       ? correct / total >= 0.8
-      : correct >= (mode === "quickfire" ? 3 : 1);
+      : correct >= (mode === "quickfire" ? 3 : mode === "sentence" && write ? 2 : 1);
   if (mode === "assessment" && (!Number.isInteger(chapterIndex) || !chapters[chapterIndex] || total !== 12 || !Number.isInteger(correct) || correct < 0 || correct > total)) passed = false;
   if (placement && (mode!=="assessment" || correct<11 || chapterIndex!==nextPlacementChapter({...state,from,to}) && !placedChapter({...state,from,to},chapterIndex))) passed=false;
+  if(mode === "sentence" && write && (total !== 3 || !Number.isInteger(correct) || correct < 0 || correct > total))passed=false;
   let xp = 0,
     newLesson = false;
   if (mode === "lesson" && passed) {

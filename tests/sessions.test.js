@@ -34,3 +34,12 @@ test('Quickfire restores require four distinct valid choices',()=>{
  assert.equal(validSession({...quick,options:[options[0]]}),false);
  assert.equal(validSession({...quick,options:[options[0],options[0],options[2],options[3]]}),false);
 });
+
+test('written sentence drafts are bounded, language-safe and compatible with old tile sessions',()=>{
+ const bank=sentences[0].es.split(' ').map((text,id)=>({text,id}));
+ const legacy={mode:'sentence',from:'en',to:'es',index:0,correct:0,ids:[0,1,2],bank,picked:[]};
+ assert.equal(validSession(legacy),true);
+ const written={...legacy,write:true,answer:'A partial draft'};
+ assert.equal(validSession(written),true);
+ for(const changed of [{write:'yes'},{listen:true},{answer:{}},{answer:'x'.repeat(501)},{responses:'invalid'},{responses:[true]},{responses:{3:true}},{responses:{0:'yes'}}])assert.equal(validSession({...written,...changed}),false);
+});
