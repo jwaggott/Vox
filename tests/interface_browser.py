@@ -11,6 +11,12 @@ with sync_playwright() as p:
  assert page.get_by_label('I speak',exact=True).is_visible() and page.get_by_label('I’m learning',exact=True).is_visible()
  page.locator('#to').select_option('fr');assert page.locator('#to').input_value()=='fr'
  page.get_by_role('button',name='Back to learning',exact=True).click();assert page.locator('.welcome-panel').is_visible()
+ assert page.locator('.chapter-nav a').count()==5
+ page.locator('.chapter-nav a').last.click();page.locator('#chapter-5').wait_for()
+ page.wait_for_function("() => document.querySelector('#chapter-5').getBoundingClientRect().top<900")
+ assert page.locator('#chapter-5 [data-lesson]:disabled').count()>0
+ assert 'bonjour' in page.locator('.practice-cards').inner_text() and 'hola' not in page.locator('.practice-cards').inner_text()
+ page.evaluate('scrollTo(0,0)')
  page.locator('[data-nav="progress"]').first.click();page.get_by_text('Progress and sound settings',exact=True).click();assert page.locator('[data-action="toggle-sound"]').is_visible()
  for width in [320,390,768,1440]:
   page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
