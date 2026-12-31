@@ -4,7 +4,7 @@ import os
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
  page=b.new_page(viewport={'width':390,'height':900});errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
- base=os.environ.get('VOX_URL','http://localhost:4216/');page.goto(base)
+ base=os.environ.get('VOX_URL','http://localhost:4180/');page.goto(base)
  page.locator('[data-nav="games"]').first.click();assert page.locator('#sentence-chapter option').count()==2
  for origin,target,mode in [('en','es','writing'),('en','fr','listening'),('es','en','sentence')]:
   page.evaluate('''async ({origin,target})=>{const p=await import('./src/progress.js'),c=await import('./src/course.js'),s=p.freshState();s.from=origin;s.to=target;p.course(s).completed=Object.fromEntries(c.lessons.map(l=>[l.id,{best:6,total:6}]));localStorage.setItem(p.STORAGE_KEY,JSON.stringify(s));}''',{'origin':origin,'target':target})
