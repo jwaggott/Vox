@@ -33,7 +33,7 @@ with sync_playwright() as p:
  other.get_by_role('button',name='Back to the lesson',exact=True).click();other.reload();other.locator('[data-nav="verbs"]').first.click()
  assert other.get_by_role('button',name='Practise conjugations',exact=True).is_visible()
  assert other.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1')).courses['en-es'].verbPractice===null")
- other.get_by_label('Practice focus',exact=True).select_option('tener')
+ other.locator('[data-teach-verb="tener"]').click()
  other.get_by_role('button',name='Practise conjugations',exact=True).click()
  focused=other.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1')).courses['en-es'].verbPractice")
  assert len(focused['items'])==5 and all(item['verb']=='tener' for item in focused['items'])

@@ -57,6 +57,7 @@ jobs:
           python tests/round_review_browser.py
           python tests/retention_browser.py
           python tests/verbs_browser.py
+          python tests/verb_lesson_browser.py
           python tests/listening_browser.py
           python tests/sentence_writing_browser.py
           python tests/sentence_focus_browser.py
