@@ -1999,3 +1999,13 @@ body { background: #faf7ef; color: var(--ink); }
 
 #sentence-writing-answer { width:100%; resize:vertical; min-height:110px; font:inherit; line-height:1.5; padding:14px; border:1px solid var(--line); border-radius:12px; color:inherit; background:var(--paper,#fffdf5); }
 .game-info .secondary { margin-top:8px; }
+
+/* Course settings live on their own page instead of covering navigation. */
+.sidebar .course-button{margin-left:auto;display:flex;flex-direction:column;align-items:flex-start;gap:3px;background:transparent;border:0;box-shadow:none;border-radius:4px;padding:8px 12px;font-weight:700;color:var(--ink)}
+.sidebar .course-button span{font-size:11px;font-weight:400;color:var(--muted)}
+.course-page{max-width:660px;margin:24px auto}
+.course-page .course-switch{position:static;display:grid;grid-template-columns:1fr;gap:10px;width:auto;padding:28px 0;background:transparent;border:0;box-shadow:none}
+.course-page label{font-size:15px;font-weight:700;margin-top:12px}
+.course-page select{min-height:48px;border:1px solid var(--line);border-radius:6px;background:#fffdf7;color:var(--ink);padding:10px 12px;font:inherit}
+.sidebar{position:static!important;top:auto!important}
+@media(max-width:760px){.sidebar .course-button{margin-left:auto;font-size:14px;padding:6px}.sidebar .course-button span{font-size:10px}.course-page{margin:16px 0}}

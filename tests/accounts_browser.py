@@ -12,7 +12,7 @@ rows={};offline=set();calls=[]
 CHARLIE='33333333-3333-4333-8333-333333333333'
 users={'alice@example.test':ALICE,'bob@example.test':BOB,'charlie@example.test':CHARLIE}
 def select_language(page, value):
- if not page.locator('#to').is_visible(): page.locator('.language-picker summary').click()
+ if not page.locator('#to').is_visible(): page.locator('[data-nav="course"]').click()
  page.locator('#to').select_option(value)
 def user(email):return {'id':users[email],'email':email,'aud':'authenticated','role':'authenticated','created_at':'2027-01-01T00:00:00Z','app_metadata':{'provider':'email','providers':['email']},'user_metadata':{}}
 def route_api(route):
@@ -108,7 +108,8 @@ with sync_playwright() as p:
  assert len([c for c in calls if c[0]==BOB])==count
  assert other.evaluate('(key)=>JSON.parse(localStorage.getItem(key)).pending',key(BOB)+'-sync')
  other.reload();other.locator('[data-action="retry-sync"]').wait_for()
- assert other.locator('#to').input_value()=='es'
+ assert other.evaluate('(key)=>JSON.parse(localStorage.getItem(key)).to',key(BOB))=='es'
+ assert 'Spanish' in other.locator('[data-nav="course"]').inner_text()
  offline.remove(BOB);other.locator('[data-action="retry-sync"]').click()
  wait_for_js(other,"document.querySelector('#sync-label')?.textContent.includes('Synced')")
  assert rows[BOB]['data']['to']=='es'

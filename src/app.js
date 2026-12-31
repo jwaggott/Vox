@@ -183,7 +183,9 @@ function shell(content) {
     )
     .join(
       "",
-    )}</nav><details class="language-picker"><summary>${languages[state.to].name}<span aria-hidden="true">⌄</span></summary><div class="course-switch"><label for="from">From</label><select id="from">${Object.entries(
+    )}</nav><button class="course-button" data-nav="course">${languages[state.to].name}<span>Change course</span></button><div class="header-account" role="group" aria-label="Account">${account.badge()}</div></aside><div class="workspace">${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
+}
+function coursePage(){return `<button class="back-button" data-nav="learn">← Learning path</button><section class="course-page"><h1>Choose your course</h1><div class="course-switch"><label for="from">I speak</label><select id="from">${Object.entries(
     languages,
   )
     .map(
@@ -192,7 +194,7 @@ function shell(content) {
     )
     .join(
       "",
-    )}</select><label for="to">Learning</label><select id="to">${Object.entries(
+    )}</select><label for="to">I’m learning</label><select id="to">${Object.entries(
     languages,
   )
     .map(
@@ -201,8 +203,7 @@ function shell(content) {
     )
     .join(
       "",
-    )}</select></div></details><div class="header-account" role="group" aria-label="Account and sound settings"><button class="sound-toggle" data-action="toggle-sound" title="Interface sound effects; pronunciation is controlled separately" aria-pressed="${soundEnabled}">Effects ${soundEnabled ? "on" : "off"}</button>${account.badge()}</div><p class="local-note">Free to learn. No hearts, no paywalls.<br>${account.user ? "Progress syncs to your account." : "Guest progress stays in this browser."}</p></aside><div class="workspace">${notice ? `<div class="notice" role="status">${e(notice)}${blocked ? '<button data-action="reload">Reload</button>' : ""}</div>` : ""}<main id="main" tabindex="-1">${content}</main><div id="audio-status" role="status" class="audio-status"></div></div>`;
-}
+    )}</select></div><button class="primary" data-nav="learn">Back to learning</button></section>`;}
 function lessonCard(l, index) {
   const placed=lessonPlaced(state,l);
   const done = course(state).completed[l.id],
@@ -322,7 +323,7 @@ function progress() {
     },
   ).join(
     "",
-  )}</div></section><section class="card"><h2>${languages[state.to].name} course</h2><p>${done} of ${lessons.length} lessons completed.${Object.keys(course(state).placements||{}).length?` ${Object.keys(course(state).placements).length} chapters checked through placement.`:""}</p><progress max="${lessons.length}" value="${done}" aria-label="Completed lessons">${done}</progress><p class="small">Complete a lesson with at least 80% correct to open the next one. Replaying a completed lesson earns 5 XP. Streaks count completed lessons or game rounds, not visits.</p><button class="secondary" data-nav="learn">Back to your path →</button></section>${challenge()}<details class="course-note"><summary>Progress and sound settings</summary><label class="check-setting"><input id="sound-setting" type="checkbox" ${state.sound ? "checked" : ""}>Enable pronunciation buttons</label><div class="backup-actions"><button class="secondary" data-action="backup">Download progress backup</button><button class="secondary" data-action="restore-progress">Restore backup</button></div><input id="progress-file" type="file" accept="application/json,.json" hidden><p id="restore-status" role="status">${account.user ? "Account progress can sync when online. Keep a backup for your own records." : "Guest progress stays in this browser. Backups let you move it to another device."}</p></details>`;
+  )}</div></section><section class="card"><h2>${languages[state.to].name} course</h2><p>${done} of ${lessons.length} lessons completed.${Object.keys(course(state).placements||{}).length?` ${Object.keys(course(state).placements).length} chapters checked through placement.`:""}</p><progress max="${lessons.length}" value="${done}" aria-label="Completed lessons">${done}</progress><p class="small">Complete a lesson with at least 80% correct to open the next one. Replaying a completed lesson earns 5 XP. Streaks count completed lessons or game rounds, not visits.</p><button class="secondary" data-nav="learn">Back to your path →</button></section>${challenge()}<details class="course-note"><summary>Progress and sound settings</summary><button class="sound-toggle" data-action="toggle-sound" aria-pressed="${soundEnabled}">Sound effects ${soundEnabled?"on":"off"}</button><label class="check-setting"><input id="sound-setting" type="checkbox" ${state.sound ? "checked" : ""}>Enable pronunciation buttons</label><div class="backup-actions"><button class="secondary" data-action="backup">Download progress backup</button><button class="secondary" data-action="restore-progress">Restore backup</button></div><input id="progress-file" type="file" accept="application/json,.json" hidden><p id="restore-status" role="status">${account.user ? "Account progress can sync when online. Keep a backup for your own records." : "Guest progress stays in this browser. Backups let you move it to another device."}</p></details>`;
 }
 let preview = null;
 function startLesson(id) {
@@ -526,7 +527,9 @@ function render(focus = true) {
   const content =
     view === "account"
       ? account.page()
-      : view === "learn"
+      : view === "course"
+        ? coursePage()
+        : view === "learn"
         ? home()
         : view === "games"
           ? games()
@@ -544,7 +547,7 @@ function render(focus = true) {
       .forEach((n) => (n.disabled = true));
   if ((blocked || account.locked) && view !== "account")
     document
-      .querySelectorAll("main button,main input,aside select")
+      .querySelectorAll("main button,main input,main select,aside select")
       .forEach((n) => (n.disabled = true));
   if (focus) {
     const h = document.querySelector("main h1");
@@ -734,7 +737,7 @@ document.addEventListener("change", (event) => {
     } else state.to = value;
     state.session = null;
     preview = null;
-    view = "learn";
+    view = "course";
     save();
     render();
   }
