@@ -17,6 +17,12 @@ with sync_playwright() as p:
  assert page.locator('#chapter-5 [data-lesson]:disabled').count()>0
  assert 'bonjour' in page.locator('.practice-cards').inner_text() and 'hola' not in page.locator('.practice-cards').inner_text()
  page.evaluate('scrollTo(0,0)')
+ page.locator('[data-nav="games"]').first.click()
+ assert page.locator('.game-card').count()==5
+ assert page.locator('.sentence-practice #sentence-chapter').count()==1
+ assert 'bonjour' in page.locator('.practice-group').first.inner_text() and 'hola' not in page.locator('.practice-group').first.inner_text()
+ for width in [320,390,768,1440]:
+  page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
  page.locator('[data-nav="progress"]').first.click();page.get_by_text('Progress and sound settings',exact=True).click();assert page.locator('[data-action="toggle-sound"]').is_visible()
  for width in [320,390,768,1440]:
   page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width

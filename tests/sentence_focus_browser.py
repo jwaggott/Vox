@@ -8,7 +8,7 @@ with sync_playwright() as p:
  page.locator('[data-nav="games"]').first.click();assert page.locator('#sentence-chapter option').count()==2
  for origin,target,mode in [('en','es','writing'),('en','fr','listening'),('es','en','sentence')]:
   page.evaluate('''async ({origin,target})=>{const p=await import('./src/progress.js'),c=await import('./src/course.js'),s=p.freshState();s.from=origin;s.to=target;p.course(s).completed=Object.fromEntries(c.lessons.map(l=>[l.id,{best:6,total:6}]));localStorage.setItem(p.STORAGE_KEY,JSON.stringify(s));}''',{'origin':origin,'target':target})
-  page.reload();page.locator('[data-nav="games"]').first.click();page.get_by_label('Sentence and listening practice focus',exact=True).select_option('4')
+  page.reload();page.locator('[data-nav="games"]').first.click();page.get_by_label('Practise from',exact=True).select_option('4')
   page.locator('[data-game="'+mode+'"]').click()
   state=lambda:page.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1')).session")
   sentences=page.evaluate("async()=>(await import('./src/course.js')).sentences")

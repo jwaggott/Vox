@@ -278,38 +278,20 @@ document.addEventListener('submit', event => {
  verbRound.feedback = {ok}; saveVerbRound(); feedbackSound(ok); render(false);
 });
 function games() {
-  return `<div class="page-heading"><h1>A different way to practise.</h1><p>Games use words from your current unit and earlier lessons.</p></div><label for="sentence-chapter">Sentence and listening practice focus</label><select id="sentence-chapter"><option value="">Mix current and earlier chapters</option>${chapters.map((chapter,index)=>sentencePracticePool(poolUnit(state),index).length>=3?`<option value="${index}">${e(chapter.title)}</option>`:" ").join("")}</select><div class="game-grid">${[
-    [
-      "pairs",
-      "Word pairs",
-      "Match five words with their translations. Take your time.",
-      "5 pairs · Untimed",
-      "match-art",
-    ],
-    [
-      "sentence",
-      "Sentence studio",
-      "Build with tiles, or write the whole sentence from memory.",
-      "3 sentences · Untimed",
-      "sentence-art",
-    ],
-    ["listening", "Listening studio", "Hear a sentence, then rebuild it from the words. A transcript is available when you need it.", "3 sentences · Untimed · Device speech", "listening-art"],
-    [
-      "quickfire",
-      "Quickfire",
-      "Pick the right translation before the 45 seconds are up.",
-      "45 seconds · At least 3 right to count",
-      "rush-art",
-    ],
-  ]
-    .map(
-      ([id, title, desc, detail, art]) =>
-        `<article class="game-card"><div class="game-art ${art}" aria-hidden="true">${id === "pairs" ? "<span>hola</span><span>hello</span>" : id === "sentence" ? "<span>I</span><span>like</span><span>words</span>" : id === "listening" ? '<span><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></span>' : "<span>45</span>"}</div><div class="game-info"><h2>${title}</h2><p>${desc}</p><small>${detail}</small><button class="primary" data-game="${id}">Play ${title.toLowerCase()} →</button>${id==='sentence'?'<button class="secondary" data-game="writing">Write without tiles →</button><small>2 of 3 correct to complete a writing round</small>':''}</div></article>`,
-    )
-    .join(
-      "",
-    )}</div><section class="games-footnote">${mascot(85)}<p>Wrong answers come with explanations. Try an untimed game whenever you want more room to think.</p></section>`;
+ const art=id=>id==='pairs'?`<span lang="${state.to}">${e(words[0][state.to])}</span><span lang="${state.from}">${e(words[0][state.from])}</span>`:id==='quickfire'?'<span>45</span>':id==='listening'?'<span><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></span>':`<span lang="${state.to}">${e(({en:'I am Alex',es:'Me llamo Alex',fr:'Je m’appelle Alex'})[state.to])}</span>`;
+ const gameCard=([id,title,desc,detail,style])=>`<article class="game-card"><div class="game-art ${style}" aria-hidden="true">${art(id)}</div><div class="game-info"><h3>${title}</h3><p>${desc}</p><small>${detail}</small><button class="primary" data-game="${id}">Play ${title.toLowerCase()} →</button></div></article>`;
+ return `<div class="page-heading"><h1>Choose your practice</h1><p>Practise ${languages[state.to].name} with material from your unlocked lessons.</p></div>
+ <section class="practice-group" aria-labelledby="word-practice-title"><h2 id="word-practice-title">Words</h2><div class="game-grid">${[
+ ['pairs','Word pairs','Match words with their meanings.','5 pairs · Untimed','match-art'],
+ ['quickfire','Quickfire','Choose the right meaning before time runs out.','45 seconds · 3 correct to complete','rush-art']
+ ].map(gameCard).join('')}</div></section>
+ <section class="practice-group sentence-practice" aria-labelledby="sentence-practice-title"><div class="practice-group-heading"><h2 id="sentence-practice-title">Sentences</h2><div class="practice-focus"><label for="sentence-chapter">Practise from</label><select id="sentence-chapter"><option value="">Current and earlier chapters</option>${chapters.map((chapter,index)=>sentencePracticePool(poolUnit(state),index).length>=3?`<option value="${index}">${e(chapter.title)}</option>`:'').join('')}</select></div></div><div class="game-grid">${[
+ ['sentence','Sentence studio','Arrange words to build a complete sentence.','3 sentences · Untimed','sentence-art'],
+ ['writing','Writing studio','Write the whole sentence without word tiles.','3 sentences · 2 correct to complete','writing-art'],
+ ['listening','Listening studio','Listen, then rebuild the sentence.','3 sentences · Device speech','listening-art']
+ ].map(gameCard).join('')}</div></section>`;
 }
+
 function progress() {
   const s = streak(state),
     done = Object.keys(course(state).completed).length;
