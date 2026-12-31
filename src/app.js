@@ -13,6 +13,7 @@ import {
   words,
   lessons,
   sentences,
+  sentencePracticePool,
   pairKey,
   shuffle,
   choices,
@@ -275,7 +276,7 @@ document.addEventListener('submit', event => {
  verbRound.feedback = {ok}; saveVerbRound(); feedbackSound(ok); render(false);
 });
 function games() {
-  return `<div class="page-heading"><h1>A different way to practise.</h1><p>Games use words from your current unit and earlier lessons.</p></div><div class="game-grid">${[
+  return `<div class="page-heading"><h1>A different way to practise.</h1><p>Games use words from your current unit and earlier lessons.</p></div><label for="sentence-chapter">Sentence and listening practice focus</label><select id="sentence-chapter"><option value="">Mix current and earlier chapters</option>${chapters.map((chapter,index)=>sentencePracticePool(poolUnit(state),index).length>=3?`<option value="${index}">${e(chapter.title)}</option>`:" ").join("")}</select><div class="game-grid">${[
     [
       "pairs",
       "Word pairs",
@@ -380,7 +381,7 @@ function sentenceBank(s) {
   s.answer = "";
   s.feedback = null;
 }
-function startGame(mode) {
+function startGame(mode,chapterFocus=null) {
   if (!replaceRound()) return;
   const listening=mode==="listening",writing=mode==="writing";
   if(listening||writing)mode="sentence";
@@ -404,13 +405,10 @@ function startGame(mode) {
   if (mode === "sentence") {
     if(listening)s.listen=true;
     if(writing)s.write=true;
-    s.ids = shuffle(
-      sentences
-        .map((v, i) => ({ v, i }))
-        .filter(({ v }) => v.unit <= poolUnit(state)),
-    )
-      .slice(0, 3)
-      .map(({ i }) => i);
+    const rawFocus=document.getElementById('sentence-chapter')?.value||'',focus=chapterFocus??(/^\d+$/.test(rawFocus)?Number(rawFocus):null);
+    const pool=sentencePracticePool(poolUnit(state),focus);if(pool.length<3)return;
+    if(focus!==null)s.chapterFocus=focus;
+    s.ids=shuffle(pool).slice(0,3);
     sentenceBank(s);
   }
   if (mode === "quickfire") {
@@ -889,10 +887,10 @@ document.addEventListener("click", (event) => {
         state.session = {mode:"assessment",...(s.placement?{placement:true}:{}),chapterIndex:s.chapterIndex,from:state.from,to:state.to,questions:s.placement?placementQuestions(s.chapterIndex):assessmentQuestions(s.chapterIndex,state.to),index:0,correct:0,feedback:null};
         save(); view="round"; render(); break;
       } {
-      const { mode, lessonId, listen, write } = s;
+      const { mode, lessonId, listen, write,chapterFocus } = s;
       state.session = null;
       if (mode === "lesson") startLesson(lessonId);
-      else startGame(write ? "writing" : listen ? "listening" : mode);
+      else startGame(write ? "writing" : listen ? "listening" : mode,chapterFocus??null);
       break;
     }
     case "restore-progress":

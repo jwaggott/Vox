@@ -228,6 +228,8 @@ export const sentences = [
     note: "Useful expressions do not always translate word for word.",
   },
 ];
+// Append only: existing saved sentence indices retain their original meanings.
+sentences.push(...words.filter(word=>word.unit>=6).map(word=>({unit:word.unit,en:word.en,es:word.es,fr:word.fr,sourceWord:word.id})));
 export function pairKey(from, to) {
   if (!languages[from] || !languages[to] || from === to)
     throw Error("Choose two different languages.");
@@ -299,3 +301,9 @@ export const chapters = [
   { title: "Keep a conversation going", goal: "Ask for help, describe routines and arrange plans.", units: [7, 8, 9] },
   { title: "Stories, opinions and possibilities", goal: "Describe past events, give reasons and explore hypothetical choices.", units: [10, 11, 12] },
 ];
+
+export function sentencePracticePool(maxUnit,chapterIndex=null){
+ if(!Number.isInteger(maxUnit)||maxUnit<0||maxUnit>=units.length)return [];
+ if(chapterIndex!==null&&(!Number.isInteger(chapterIndex)||!chapters[chapterIndex]))return [];
+ return sentences.map((sentence,index)=>({sentence,index})).filter(({sentence})=>sentence.unit<=maxUnit&&(chapterIndex===null||chapters[chapterIndex].units.includes(sentence.unit))).map(({index})=>index);
+}

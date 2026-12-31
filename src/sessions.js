@@ -42,6 +42,7 @@ export function validSession(s) {
       );
     if (s.mode === "sentence")
       return (
+        (s.chapterFocus===undefined||Number.isInteger(s.chapterFocus)&&chapters[s.chapterFocus]&&s.ids?.every(index=>chapters[s.chapterFocus].units.includes(sentences[index]?.unit))) &&
         Array.isArray(s.ids) &&
         s.ids.length === 3 && unique(s.ids) &&
         (s.listen === undefined || typeof s.listen === "boolean") &&

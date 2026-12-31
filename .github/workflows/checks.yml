@@ -58,6 +58,7 @@ jobs:
           python tests/verbs_browser.py
           python tests/listening_browser.py
           python tests/sentence_writing_browser.py
+          python tests/sentence_focus_browser.py
           python tests/quickfire_date.py
       - name: Show the local test server log on failure
         if: failure()

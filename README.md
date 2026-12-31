@@ -110,3 +110,5 @@ The checker compares the taught sentence, with forgiving punctuation/case and sp
 Completed lessons, chapter checks and review rounds now offer **Practise missed words** from their recorded answers. The targeted round practises up to three expressions and retains the rest in mistake review. Written recall clears a mistake; recognition alone does not. These rounds do not unlock lessons or award repeat round XP, and older saved results without answer records stay compatible. Browser regression: `VOX_URL=http://localhost:4180/ python tests/round_review_browser.py`.
 
 Written answers in lessons, chapter checks, placement and mistake review save as bounded drafts while typing, including accent-button edits. Reloading preserves unsubmitted text without grading it or adding activity.
+
+Sentence and listening practice now includes all 42 complete expressions from the later taught units, bringing the collection to 54 examples without changing earlier saved indices. On Play, a chapter focus narrows sentence, writing and listening rounds to current/earlier material; it does not unlock lessons or claim broader proficiency.
