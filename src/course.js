@@ -307,3 +307,7 @@ export function sentencePracticePool(maxUnit,chapterIndex=null){
  if(chapterIndex!==null&&(!Number.isInteger(chapterIndex)||!chapters[chapterIndex]))return [];
  return sentences.map((sentence,index)=>({sentence,index})).filter(({sentence})=>sentence.unit<=maxUnit&&(chapterIndex===null||chapters[chapterIndex].units.includes(sentence.unit))).map(({index})=>index);
 }
+
+export function sentenceTokens(text){
+ return text.split(' ').reduce((tokens,word)=>{if(/^[?!.,;:…]+$/u.test(word)&&tokens.length)tokens[tokens.length-1]+=' '+word;else tokens.push(word);return tokens;},[]);
+}

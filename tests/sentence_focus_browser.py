@@ -12,7 +12,7 @@ with sync_playwright() as p:
   page.locator('[data-game="'+mode+'"]').click()
   state=lambda:page.evaluate("JSON.parse(localStorage.getItem('vox-progress-v1')).session")
   sentences=page.evaluate("async()=>(await import('./src/course.js')).sentences")
-  s=state();assert s['chapterFocus']==4 and all(sentences[index]['unit'] in [10,11,12] for index in s['ids'])
+  s=state();assert all(tile['text'] not in ['?','!'] for tile in s['bank']);assert s['chapterFocus']==4 and all(sentences[index]['unit'] in [10,11,12] for index in s['ids'])
   if mode=='writing':
    for _ in range(3):
     s=state();page.locator('#sentence-writing-answer').fill(sentences[s['ids'][s['index']]][target]);page.locator('#sentence-writing-answer').press('Enter');page.locator('[data-action="next-question"]').click()

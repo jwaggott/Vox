@@ -1,4 +1,4 @@
-import {pairKey,lessons,chapters,words,sentences} from "./course.js";
+import {pairKey,lessons,chapters,words,sentences,sentenceTokens} from "./course.js";
 
 const unique = values => new Set(values).size === values.length;
 
@@ -73,11 +73,13 @@ export function validSession(s) {
 function validSentenceBank(s) {
   // Completed rounds retain the previous sentence's bank, but render a result.
   const index = Math.min(s.index, 2);
-  const expected = sentences[s.ids[index]][s.to].split(" ");
-  return s.bank.length === expected.length &&
+  const text=sentences[s.ids[index]][s.to];
+  // Retain earlier punctuation-only tiles in saved rounds; new rounds attach them.
+  return [sentenceTokens(text),text.split(' ')].some(expected=>s.bank.length === expected.length &&
     unique(s.bank.map(tile => tile?.id)) &&
     s.bank.every(tile => Number.isInteger(tile?.id) && tile.id >= 0 && tile.id < expected.length && tile.text === expected[tile.id]) &&
-    unique(s.picked) && s.picked.every(id => s.bank.some(tile => tile.id === id));
+    unique(s.picked) && s.picked.every(id => s.bank.some(tile => tile.id === id)));
+
 }
 
 // Use recorded answers only; older rounds without responses keep their existing result.

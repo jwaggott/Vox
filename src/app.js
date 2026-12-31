@@ -14,6 +14,7 @@ import {
   lessons,
   sentences,
   sentencePracticePool,
+  sentenceTokens,
   pairKey,
   shuffle,
   choices,
@@ -373,8 +374,7 @@ function newRushQuestion(s) {
 }
 function sentenceBank(s) {
   s.bank = shuffle(
-    sentences[s.ids[s.index]][s.to]
-      .split(" ")
+    sentenceTokens(sentences[s.ids[s.index]][s.to])
       .map((text, id) => ({ text, id })),
   );
   s.picked = [];
