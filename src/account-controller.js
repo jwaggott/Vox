@@ -38,7 +38,7 @@ export class AccountController {
     );
   }
   badge() {
-    return accountButton(this.user, this.status);
+    return accountButton(this.user, this.status, this.initializing || this.service.enabled);
   }
   page() {
     return accountScreen({
@@ -62,6 +62,10 @@ export class AccountController {
     } finally {
       this.initializing = false;
       if (this.getView() === "account") this.render(false);
+      else if (typeof document !== "undefined") {
+        const badge = document.querySelector('[data-nav="account"]');
+        if (badge) badge.outerHTML = this.badge();
+      }
     }
   }
   statusChanged(status) {

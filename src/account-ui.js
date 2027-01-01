@@ -6,8 +6,8 @@ const escape = (value) =>
         c
       ],
   );
-export function accountButton(user, status) {
-  const label = user ? "Your account" : "Sign in";
+export function accountButton(user, status, enabled = true) {
+  const label = user ? "Your account" : enabled ? "Sign in" : "Save progress";
   const state = user
     ? {
         saved: "Synced",
@@ -33,7 +33,7 @@ export function accountScreen({
   const e = escape;
   if (initializing) return '<section class="intro-card account-panel"><h1>Your Vox account</h1><p role="status">Getting sign-in ready…</p><button class="secondary" data-nav="learn">Continue learning</button></section>';
   if (!enabled)
-    return '<section class="intro-card account-panel"><h1>Your Vox account</h1><p>Accounts aren’t available in this preview yet. You can keep learning as a guest; your progress stays in this browser.</p><button class="primary" data-nav="learn">Continue learning</button></section>';
+    return '<section class="intro-card account-panel"><h1>Save your progress</h1><p>Accounts aren’t available yet. Your progress stays in this browser. Download a backup to keep a copy or move it to another device.</p><div class="backup-actions"><button class="primary" data-action="backup">Download progress backup</button><button class="secondary" data-action="restore-progress">Restore backup</button></div><input id="progress-file" type="file" accept="application/json,.json" hidden><p id="restore-status" role="status"></p><button class="back-button" data-nav="learn">Continue learning</button></section>';
   if (user && mode !== "reset")
     return `<section class="intro-card account-panel"><h1>Your account</h1><p>${e(user.email)}</p><p id="account-message" role="status">${e(message || { saved: "Your progress is saved to your account.", saving: "Saving your latest progress…", offline: "Your changes are saved on this device. Reconnect to sync them.", loading: "Loading your account progress…", conflict: "There is newer progress on another device. Your local copy is preserved." }[status] || "")}</p>${loadError ? '<button class="primary" data-action="reload-cloud">Retry loading progress</button>' : ""}${offerGuest ? '<div class="account-import"><h2>Bring your guest progress?</h2><p>This account has no saved progress yet. You can copy this browser’s guest lessons into your account, or start fresh. Other accounts are not included.</p><button class="primary" data-action="import-guest">Use my guest progress</button><button class="secondary" data-action="fresh-account">Start fresh</button></div>' : ""}${status === "conflict" ? '<div class="account-conflict"><h2>Choose which progress to keep</h2><p>Download this device’s copy before replacing it. Choosing the cloud copy keeps what was saved by your other device.</p><button class="secondary" data-action="download-local">Download this device’s copy</button><button class="primary" data-action="use-cloud">Use cloud progress</button></div>' : ""}${status === "offline" ? '<button class="primary" data-action="retry-sync">Retry sync</button>' : ""}<div class="account-actions"><button class="secondary" data-action="send-password-reset">Reset password by email</button><button class="secondary" data-action="sign-out" ${busy ? "disabled" : ""}>Sign out</button></div><p class="small">Use the same account and app address on your phone and computer. Your guest progress stays separate.</p></section>`;
   const reset = mode === "reset",

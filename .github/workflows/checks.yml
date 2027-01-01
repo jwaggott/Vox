@@ -48,6 +48,7 @@ jobs:
           python tests/interface_browser.py
           python tests/browser.py
           python tests/account_initialization_browser.py
+          python tests/guest_backup_browser.py
           python tests/accounts_browser.py
           python tests/edge_browser.py
           python tests/writing_browser.py
