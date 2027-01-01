@@ -49,8 +49,10 @@ with sync_playwright() as p:
   s=state()['session'];expected=sentence_data[s['ids'][s['index']]][s['to']].split(' ');remaining=list(s['bank'])
   for word in expected:
    tile=next(t for t in remaining if t['text']==word);remaining.remove(tile)
-   page.locator('[data-pick="'+str(tile['id'])+'"]').click()
-  click_action('check-sentence');assert page.locator('.answer-feedback.correct').is_visible();click_action('next-question')
+   index=next(j for j,t in enumerate(s['bank']) if t['id']==tile['id'])
+   if index<10:page.keyboard.press(str((index+1)%10))
+   else:page.locator('[data-pick="'+str(tile['id'])+'"]').click()
+  page.locator('body').click(position={'x':1,'y':1});page.keyboard.press('Enter');assert page.locator('.answer-feedback.correct').is_visible();page.keyboard.press('Enter')
  assert state()['session']['result']['correct']==3
  click_action('finish-round');page.clock.install();page.locator('[data-game="quickfire"]').click()
  for i in range(3):next_correct()

@@ -469,7 +469,7 @@ function matchGame(s) {
 function sentenceGame(s) {
   const sentence = sentences[s.ids[s.index]];
   if(s.write)return `${roundHeader('Sentence writing',s.index,3)}<section class="exercise"><h1>Write the sentence from memory.</h1><p class="sentence-prompt" lang="${s.from}">${e(sentence[s.from])}</p><p class="answer-direction">Write the taught sentence in ${languages[s.to].name}.</p><form id="sentence-writing-form"><label for="sentence-writing-answer">Your sentence in ${languages[s.to].name}</label><textarea id="sentence-writing-answer" name="answer" lang="${s.to}" rows="3" maxlength="500" required autocomplete="off" autocapitalize="off" spellcheck="false" ${s.feedback?'disabled':''}>${e(s.answer||'')}</textarea>${!s.feedback?accentPicker(s.to,'sentence-writing-answer'):''}<p class="small">Your draft saves as you type. Enter checks it; Shift + Enter adds a line.</p><p id="sentence-draft-status" class="small" role="status"></p>${!s.feedback?'<button class="primary" type="submit">Check sentence</button>':''}</form>${feedbackPanel(s)}${s.feedback?speakButton(sentence[s.to],s.to):''}</section>`;
-  return `${roundHeader(s.listen ? "Listening studio" : "Sentence studio", s.index, 3)}<section class="exercise"><h1>${s.listen ? "Listen, then build the sentence." : "Build the sentence."}</h1>${s.listen ? `<div class="listening-prompt">${speakButton(sentence[s.to],s.to)}${!state.sound||!("speechSynthesis" in window)?'<p>Device pronunciation is unavailable or switched off. Use the transcript to practise this sentence.</p>':''}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(sentence[s.to])}</p></details></div>` : `<p class="sentence-prompt" lang="${s.from}">${e(sentence[s.from])}</p>`}<p class="answer-direction">Arrange the words in ${languages[s.to].name}.</p><div class="sentence-answer" aria-label="Your sentence">${s.picked.map((id) => `<button data-unpick="${id}" ${s.feedback ? "disabled" : ""} lang="${s.to}">${e(s.bank.find((v) => v.id === id)?.text)}</button>`).join("") || "<span>Your words go here</span>"}</div><div class="word-bank" aria-label="Available words">${s.bank.map(({ id, text }) => `<button data-pick="${id}" ${s.picked.includes(id) || s.feedback ? "disabled" : ""} lang="${s.to}">${e(text)}</button>`).join("")}</div>${!s.feedback ? '<button class="primary" data-action="check-sentence" ' + (s.picked.length !== s.bank.length ? "disabled" : "") + ">Check sentence</button>" : ""}${feedbackPanel(s)}</section>`;
+  return `${roundHeader(s.listen ? "Listening studio" : "Sentence studio", s.index, 3)}<section class="exercise"><h1>${s.listen ? "Listen, then build the sentence." : "Build the sentence."}</h1>${s.listen ? `<div class="listening-prompt">${speakButton(sentence[s.to],s.to)}${!state.sound||!("speechSynthesis" in window)?'<p>Device pronunciation is unavailable or switched off. Use the transcript to practise this sentence.</p>':''}<details><summary>Read the transcript</summary><p lang="${s.to}">${e(sentence[s.to])}</p></details></div>` : `<p class="sentence-prompt" lang="${s.from}">${e(sentence[s.from])}</p>`}<p class="answer-direction">Arrange the words in ${languages[s.to].name}.</p><div class="sentence-answer" aria-label="Your sentence">${s.picked.map((id) => `<button data-unpick="${id}" ${s.feedback ? "disabled" : ""} lang="${s.to}">${e(s.bank.find((v) => v.id === id)?.text)}</button>`).join("") || "<span>Your words go here</span>"}</div><div class="word-bank" aria-label="Available words">${s.bank.map(({ id, text }, index) => `<button ${index < 10 ? `data-key="${(index + 1) % 10}" aria-keyshortcuts="${(index + 1) % 10}"` : ""} data-pick="${id}" ${s.picked.includes(id) || s.feedback ? "disabled" : ""} lang="${s.to}">${e(text)}</button>`).join("")}</div>${!s.feedback ? '<button class="primary" data-action="check-sentence" ' + (s.picked.length !== s.bank.length ? "disabled" : "") + ">Check sentence</button>" : ""}${feedbackPanel(s)}</section>`;
 }
 function completeRound() {
   const s = state.session;
@@ -663,6 +663,23 @@ document.addEventListener("keydown", (event) => {
     if(session.feedback&&next){event.preventDefault();next.click();return;}
     const form=document.getElementById('sentence-writing-form');
     if(form&&form.contains(target)){event.preventDefault();form.requestSubmit();}return;
+  }
+  if (session?.mode === "sentence" && !session.write && !session.result) {
+    if (target instanceof Element && target.closest("input, textarea, select, [contenteditable], summary")) return;
+    if (/^[0-9]$/.test(event.key) && !session.feedback) {
+      const tile = document.querySelector(`.word-bank [data-key="${event.key}"]`);
+      if (tile && !tile.disabled) { event.preventDefault(); tile.click(); }
+      return;
+    }
+    if (event.key !== "Enter" || event.shiftKey) return;
+    const next = document.querySelector('[data-action="next-question"]');
+    const check = document.querySelector('[data-action="check-sentence"]');
+    if (session.feedback && next && (target === document.body || target.id === "main" || target.closest?.(".exercise"))) {
+      event.preventDefault(); next.click();
+    } else if (check && !check.disabled && (target === document.body || target.id === "main" || target === check)) {
+      event.preventDefault(); check.click();
+    }
+    return;
   }
   if (!session || session.result || !["lesson", "assessment", "review", "quickfire"].includes(session.mode)) return;
   const editing = target instanceof Element && target.closest("input, textarea, select, [contenteditable]");
